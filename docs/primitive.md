@@ -6,7 +6,7 @@ the leanonme mark is a lean and its prop. one stave leans on the ground line at 
 
 - viewbox `0 0 512 512`, one `<path id="mark">` with `fill-rule="evenodd"`, fill `#000000` in `assets/mark.svg` and `#ffffff` in `assets/mark-dark.svg`
 - ink box `377 x 301.42`, centered on `(256, 256)`, with the ground line at `y = 406.71`
-- stave width `s = 55` and boundary cut `g = 21`, fibonacci numbers two places apart, so `s / g = 2.619` sits beside `φ² = 2.618`
+- stave width `s = 55` and boundary cut `g = 29`, the line weight of the colonytech marks, which holds the cut open down to 32 px
 - unit `k = 7123 / 120 = 59.358...`, set by the ink width `5k + 35s / 24 = 377`
 
 ## construction
@@ -45,10 +45,10 @@ the path holds two closed subpaths in lowercase relative commands, rounded to th
 | body | corners in svg coordinates |
 | :--- | :--- |
 | lean | `(375.75, 406.71) (444.5, 406.71) (218.435, 105.29) (174.435, 138.29)` |
-| prop | `(159.167, 406.71) (280.98, 315.35) (247.98, 271.35) (67.5, 406.71)` |
+| prop | `(159.167, 406.71) (274.58, 320.15) (241.58, 276.15) (67.5, 406.71)` |
 
 ## checks
 
-- resvg renders the mark at 512, 64 and 32 px on `#ffffff` and `#000000`; the cut reads as a clear band at 64 px and as a light seam at 32 px
+- resvg renders the mark at 512, 64 and 32 px on `#ffffff` and `#000000`; the cut reads as a clear band at 64 px and above, and at 32 px its darkest midline pixel holds 207 of 255 on `#ffffff` and 48 on `#000000`, so the band stays open
 - evenodd and nonzero renders match pixel for pixel, since the two subpaths are disjoint
 - the dark file differs from the light file in its fill value alone
