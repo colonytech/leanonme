@@ -1,6 +1,6 @@
-.PHONY: verify lean audit cavity lowercase
+.PHONY: verify lean audit cavity lowercase language
 
-verify: lean audit cavity lowercase
+verify: lean audit cavity lowercase language
 
 lean:
 	python3 tools/verify-lean.py
@@ -13,3 +13,6 @@ cavity:
 
 lowercase:
 	python3 tools/colony-strip-gate lowercase .
+
+language:
+	python3 tools/colony-strip-gate language .

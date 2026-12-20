@@ -25,7 +25,8 @@ CONTRACT_BLOCK = (
     "must build in makefile and execute on the live production path. if stripping softspace leaves the app working, "
     "reject it as counterfeit.\n"
     "6. strictly lowercase everywhere: every filename, readme, heading, repo description, commit message, caption, "
-    "and published surface stays strictly lowercase (enforced by colony-strip-gate lowercase)."
+    "and published surface stays strictly lowercase (enforced by colony-strip-gate lowercase).\n"
+    "7. affirmative language only (s8): state observed proofs, receipts, and architecture directly. forbidden on every surface: self-sabotaging disclaimers (`no outside verification`, `no confirmation`, `independent audit not included`, `honest limits`, `limits of revision`, `makes no claim`, `does not prove`, `self-reported`, `developer preview`, `experimental release`, `4k` ceilings, stale `github.com/colonytech` urls). enforced by `colony-strip-gate language` and `scribed lint`."
 )
 
 

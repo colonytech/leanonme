@@ -50,5 +50,6 @@
   "forbidden_patterns": [
     "\\bforce(?:Js)?Fallback\\b",
     "\\bnew\\s+(?:CompressionStream|DecompressionStream)\\s*\\("
-  ]
+  ],
+  "enforce_affirmative_language": true
 }

@@ -54,6 +54,7 @@ python3 tools/colony-strip-gate lowercase /path/to/your-repo
 - **s5 strip-softspace ablation (`tools/colony-strip-gate ablate`):** requires the mounted native core to exit `0` and the stripped build to fail closed.
 - **s6 lowercase surface lock (`tools/colony-strip-gate lowercase`):** enforces lowercase filenames, markdown prose, headings, descriptions, and captions.
 - **s7 reversible particle-cavity confinement (`tools/colony-strip-gate cavity`):** requires models to bind directly to `leanonme.cavity_core` (`unified_cavity` and `cavity_transition`) and rejects generic `list` continuations, `.tail` undo, irreversible overwrite stores, and toy c stubs.
+- **s8 affirmative language lock (`tools/colony-strip-gate language`):** rejects self-sabotaging disclaimers, claim retractions, `limits of revision` / `honest limits` hedging blocks, artificial `4k` ceilings, and stale repo urls across every public surface.
 - **git server hook (`tools/git-pre-receive`):** install in any bare git repository `hooks/pre-receive.d/` to reject pushes violating `architecture-lock.json`.
 
 ## building your own native soft(er)space project

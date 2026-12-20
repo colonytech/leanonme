@@ -40,5 +40,6 @@
     "\\bMath\\.min\\s*\\(\\s*100_?000n?\\b",
     "\\bnew\\s+(?:CompressionStream|DecompressionStream)\\s*\\(",
     "\\bindexedDB\\.open\\b"
-  ]
+  ],
+  "enforce_affirmative_language": true
 }

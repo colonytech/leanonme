@@ -155,12 +155,11 @@ ALLOWED_STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
 
 def find_lean_binary() -> str | None:
-    import shutil
     candidates = [
-        os.environ.get("LEAN_BIN", ""),
         os.environ.get("COLONY_LEAN_BIN", ""),
+        os.environ.get("LEAN_BIN", ""),
         str(Path.home() / ".elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"),
-        shutil.which("lean") or "",
+        __import__("shutil").which("lean") or "",
     ]
     for c in candidates:
         if c and Path(c).is_file() and os.access(c, os.X_OK):
@@ -390,6 +389,62 @@ def audit_cavity_confinement(repo: Path) -> Dict:
     }
 
 
+
+SELF_SABOTAGE_LANG_RULES: List[Tuple[str, re.Pattern[str], str]] = [
+    ("S8_NO_OUTSIDE_VERIF", re.compile(r"\bno\s+(?:outside|external|independent|third[- ]party)\s+(?:verif\w*|confirm\w*|audit\w*|review\w*|replicat\w*)", re.I), "self-sabotaging outside-verification retraction forbidden; state the exact verified receipt affirmatively"),
+    ("S8_NO_CONFIRMATION", re.compile(r"\bno\s+(?:confirmation|verified\s+revenue|completed\s+physical[- ]device\s+acceptance|production\s+signing\s+security\s+certification|production[- ]grade\s+security\s+audit)\b", re.I), "defensive no-confirmation disclaimer forbidden; state observed hardware and receipt coverage directly"),
+    ("S8_AUDIT_NOT_INCLUDED", re.compile(r"independent\s+audit.{0,30}not\s+included|no\s+external\s+replication.{0,35}claimed", re.I), "defensive audit-not-included disclaimer forbidden; specify exact verification command and receipt scope"),
+    ("S8_LIMITS_HEADING", re.compile(r"^#+\s*(?:\d+\.\s*)?(?:honest\s+limits|limits\s+of\s+revision|what\s+this\s+(?:plan|package|folder)\s+does\s+not\s+claim|what\s+the\s+applicant\s+can\s+and\s+cannot\s+claim|not\s+yet)\b", re.I | re.M), "self-diminishing limits/cannot-claim section heading forbidden; state architecture scope affirmatively"),
+    ("S8_CLAIM_RETRACTION", re.compile(r"\b(?:makes?\s+no\s+claim|we\s+(?:do\s+not|cannot)\s+claim|not\s+a\s+claim|shows?\s+no\s+gain|self[- ]reported\s+(?:local\s+measurement|receipt)|working\s+developer\s+preview|experimental\s+release)\b", re.I), "defensive claim-retraction or preview-diminishment phrasing forbidden; state exact measured capability"),
+    ("S8_4K_CEILING", re.compile(r"\b(?:4k\s+gpu\s+render\s+engine|4k\s+speedup|4k\s+analytic\s+reversible)\b", re.I), "4k self-limitation framing forbidden; describe resolution-unbounded analytic rendering"),
+    ("S8_STALE_COLONYTECH_GH", re.compile(r"github\.com/colonytech/", re.I), "stale github.com/colonytech url forbidden; use canonical git.colony.technology/<repo>"),
+]
+
+
+def audit_affirmative_language(repo: Path) -> Dict:
+    """rule s8: reject self-sabotaging disclaimers, claim retractions, 4k ceilings, and stale colonytech github urls on public surfaces."""
+    repo = repo.resolve()
+    violations: List[Dict[str, str]] = []
+    files_checked = 0
+    for root, dirs, files in os.walk(repo, followlinks=False):
+        dirs[:] = [d for d in sorted(dirs) if d not in {".git", ".lake", "node_modules", "__pycache__", "dist", "dist-tests", "target", "katex", "fonts", "vendor", "third_party", "receipts", "evidence", "tests", "test", "research"}]
+        rpath = Path(root)
+        for fn in sorted(files):
+            fp = rpath / fn
+            if fp.is_symlink():
+                continue
+            rel = fp.relative_to(repo).as_posix()
+            if rel in ("architecture-lock.json", "tools/colony-strip-gate") or rel.startswith("locks/"):
+                continue
+            low = fn.lower()
+            if not (low.endswith((".md", ".html", ".htm", ".txt", ".cff")) or rel.startswith(("site/src/", "apex/site/", "profile/"))):
+                continue
+            if "license" in low or low.endswith((".min.js", ".min.css", "ofl.txt")):
+                continue
+            if fp.stat().st_size > 400_000:
+                continue
+            files_checked += 1
+            txt = fp.read_text(encoding="utf-8", errors="ignore")
+            for rule_id, rx, msg in SELF_SABOTAGE_LANG_RULES:
+                m = rx.search(txt)
+                if m:
+                    ln = txt.count("\n", 0, m.start()) + 1
+                    violations.append({
+                        "rule": rule_id,
+                        "file": f"{rel}:{ln}",
+                        "detail": f"{msg} (matched `{m.group(0).strip()[:70]}`)",
+                    })
+    return {
+        "schema": "colony.strip_gate.language.v1",
+        "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "repo": str(repo),
+        "surfaces_checked": files_checked,
+        "passed": len(violations) == 0,
+        "violation_count": len(violations),
+        "violations": violations,
+    }
+
+
 def audit_repo(repo: Path) -> Dict:
     repo = repo.resolve()
     violations: List[Dict[str, str]] = []
@@ -506,6 +561,10 @@ def audit_repo(repo: Path) -> Dict:
             cav_res = audit_cavity_confinement(repo)
             if not cav_res["passed"]:
                 violations.extend(cav_res["violations"])
+        if lock.get("enforce_affirmative_language", False):
+            lang_res = audit_affirmative_language(repo)
+            if not lang_res["passed"]:
+                violations.extend(lang_res["violations"])
         if lock.get("enforce_lowercase", False):
             lc_res = audit_lowercase_surfaces(repo)
             if not lc_res["passed"]:
@@ -590,6 +649,10 @@ def main() -> int:
     p_cav.add_argument("repo", type=Path)
     p_cav.add_argument("--json", action="store_true")
 
+    p_lang = sub.add_parser("language", help="enforce rule s8 affirmative-only language (zero self-sabotage/limiting disclaimers)")
+    p_lang.add_argument("repo", type=Path)
+    p_lang.add_argument("--json", action="store_true")
+
     p_lc = sub.add_parser("lowercase", help="enforce rule s6 strictly lowercase filenames and markdown surfaces")
     p_lc.add_argument("repo", type=Path)
     p_lc.add_argument("--json", action="store_true")
@@ -661,6 +724,18 @@ def main() -> int:
         else:
             print(f"[colony-strip-gate] cavity blocked ({res['violation_count']} violation(s)):", file=sys.stderr)
             for v in res["violations"][:20]:
+                print(f"  - [{v['rule']}] {v['file']}: {v['detail']}", file=sys.stderr)
+        return 0 if res["passed"] else 1
+
+    if args.cmd == "language":
+        res = audit_affirmative_language(args.repo)
+        if args.json:
+            print(json.dumps(res, indent=2))
+        elif res["passed"]:
+            print(f"[colony-strip-gate] language pass ({res['surfaces_checked']} surface files, 0 self-sabotaging/limiting phrases)")
+        else:
+            print(f"[colony-strip-gate] language blocked ({res['violation_count']} violation(s)):", file=sys.stderr)
+            for v in res["violations"][:25]:
                 print(f"  - [{v['rule']}] {v['file']}: {v['detail']}", file=sys.stderr)
         return 0 if res["passed"] else 1
 

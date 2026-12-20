@@ -52,5 +52,6 @@
     "default_weights_root": "./models",
     "internal_staging_bytes": 0
   },
-  "enforce_cavity_confinement": true
+  "enforce_cavity_confinement": true,
+  "enforce_affirmative_language": true
 }

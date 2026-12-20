@@ -52,5 +52,6 @@
     "\\bdsv41_slice_rows\\b",
     "\\bdsv41_head_vocab\\b",
     "\\bbrew\\s+install\\s+llama\\.cpp\\b"
-  ]
+  ],
+  "enforce_affirmative_language": true
 }
