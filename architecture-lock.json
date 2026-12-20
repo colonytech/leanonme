@@ -16,7 +16,8 @@
       "merlin_h3_native.lean",
       "merlin_h3_stack.lean",
       "merlin_jolt.lean",
-      "check_all.lean"
+      "check_all.lean",
+      "cavity_core.lean"
     ],
     "required_theorems": [
       "native_needs_lean",
@@ -33,7 +34,10 @@
       "hash_cache_violates_gate_h6",
       "proxy_metric_violates_consensus_soundness",
       "n2_xor_particle_involution",
-      "aufhebung_xor_involutory"
+      "aufhebung_xor_involutory",
+      "list_tail_undo_not_injective",
+      "overwrite_store_not_injective",
+      "decoupled_generation_breaks_confinement"
     ],
     "allowed_axioms": [
       "propext",

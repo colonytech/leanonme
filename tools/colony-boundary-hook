@@ -12,7 +12,7 @@ CONTRACT_BLOCK = (
     "[softspace boundary contract — mechanical gates active]\n"
     "0. lean first (mathematics is the sole source of truth): program and prove every algorithm, "
     "full unbounded input domain, observability invariant, and forbidden shortcut in lean 4.35.0 "
-    "(sorry = 0, standard axioms only, -dwarningaserror=true) before writing c11/metal/cuda/wasm or host code.\n"
+    "(sorry = 0, standard axioms only, -dwarningaserror=true) before writing c11/metal/cuda/wasm or host code. every lean model must bind to leanonme.cavity_core (`unified_cavity` + `cavity_transition`: reversible pass_h + pbit + liquidlight + softshell on one shared generation, 0 exterior history). generic list continuations, `.tail` undo, irreversible overwrite stores, standalone host dispatchers, and toy c stubs are blocked by `colony-strip-gate cavity` (s7).\n"
     "1. c11 / wasm interior only: arbitrary-precision coordinates, chart promotions, history journals, "
     "compression, and parcel/entity loops belong strictly in freestanding iso c11 and 0-import wasm.\n"
     "2. thin host courier: host scripts instantiate wasm, forward scalar gestures/ticks, and pass "

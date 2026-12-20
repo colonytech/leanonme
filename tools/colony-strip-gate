@@ -331,6 +331,65 @@ def audit_lowercase_surfaces(repo: Path) -> Dict:
     }
 
 
+
+CAVITY_HIJACK_RULES: List[Tuple[str, re.Pattern[str], str]] = [
+    ("S7_LIST_TAIL_UNDO", re.compile(r"\.tail\b"), "destructive list .tail undo hijacks reversible cavity law; use involutory n2/n5 cavity_transition"),
+    ("S7_LIST_HISTORY_STATE", re.compile(r"\b(?:choices|history|events|continuation)\s*:\s*List\b"), "generic list-based continuation/history inside state struct forbidden; bind to unified_cavity"),
+    ("S7_IRREVERSIBLE_OVERWRITE", re.compile(r"fun\s+\w+\s*=>\s*if\s+\w+\s*==?\s*\w+\s+then\s+\w+\s+else\s+\w+\s+\w+"), "irreversible key-overwrite store forbidden; use reversible n2 xor pass_h_involution"),
+]
+
+
+def audit_cavity_confinement(repo: Path) -> Dict:
+    """rule s7: block lean hijacking (generic list continuation, .tail undo, overwrite stores, toy c stubs)."""
+    repo = repo.resolve()
+    violations: List[Dict[str, str]] = []
+    lean_checked = 0
+    c_checked = 0
+    for root, dirs, files in os.walk(repo, followlinks=False):
+        dirs[:] = [d for d in sorted(dirs) if d not in {".git", ".lake", "node_modules", "__pycache__"}]
+        rpath = Path(root)
+        for fn in sorted(files):
+            fp = rpath / fn
+            if fp.is_symlink():
+                continue
+            rel = fp.relative_to(repo).as_posix()
+            if fn.endswith(".lean") and ("cards/" in rel or fn == "model.lean"):
+                lean_checked += 1
+                raw = fp.read_text(encoding="utf-8", errors="ignore")
+                clean = strip_lean_comments(raw)
+                for rule_id, rx, msg in CAVITY_HIJACK_RULES:
+                    m = rx.search(clean)
+                    if m:
+                        ln = clean.count("\n", 0, m.start()) + 1
+                        violations.append({"rule": rule_id, "file": f"{rel}:{ln}", "detail": f"{msg} (matched `{m.group(0).strip()}`)"})
+                if "cavity_core" not in clean and "unified_cavity" not in clean and "pass_h" not in clean:
+                    violations.append({
+                        "rule": "S7_MISSING_CAVITY_CARRIER",
+                        "file": rel,
+                        "detail": "lean model does not bind to leanonme.cavity_core / unified_cavity / pass_h carrier",
+                    })
+            elif fn.endswith(".c") and ("native/" in rel) and ("test" not in fn) and ("cli" not in fn):
+                c_checked += 1
+                raw = fp.read_text(encoding="utf-8", errors="ignore")
+                nonempty = [ln for ln in raw.splitlines() if ln.strip() and not ln.strip().startswith(("//", "/*", "*"))]
+                if len(nonempty) < 25 and ("pass_h" not in raw.lower() and "0x3f800000" not in raw.lower() and "involution" not in raw.lower()):
+                    violations.append({
+                        "rule": "S7_TOY_NATIVE_STUB",
+                        "file": rel,
+                        "detail": f"native c file has only {len(nonempty)} code lines and zero pass_h/involution cavity primitives",
+                    })
+    return {
+        "schema": "colony.strip_gate.cavity.v1",
+        "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "repo": str(repo),
+        "lean_models_checked": lean_checked,
+        "native_c_checked": c_checked,
+        "passed": len(violations) == 0,
+        "violation_count": len(violations),
+        "violations": violations,
+    }
+
+
 def audit_repo(repo: Path) -> Dict:
     repo = repo.resolve()
     violations: List[Dict[str, str]] = []
@@ -443,6 +502,10 @@ def audit_repo(repo: Path) -> Dict:
                         "detail": "require_lean_first=true but zero .lean specification files exist",
                     })
                 violations.extend(lres["violations"])
+        if lock.get("enforce_cavity_confinement", False):
+            cav_res = audit_cavity_confinement(repo)
+            if not cav_res["passed"]:
+                violations.extend(cav_res["violations"])
         if lock.get("enforce_lowercase", False):
             lc_res = audit_lowercase_surfaces(repo)
             if not lc_res["passed"]:
@@ -523,6 +586,10 @@ def main() -> int:
     p_lean.add_argument("--out", type=Path, default=None)
     p_lean.add_argument("--verify-kernel", action="store_true", help="Compile every .lean file with the live Lean 4 kernel and enforce standard axioms only")
 
+    p_cav = sub.add_parser("cavity", help="enforce rule s7 reversible particle-cavity confinement (anti-lean-hijack)")
+    p_cav.add_argument("repo", type=Path)
+    p_cav.add_argument("--json", action="store_true")
+
     p_lc = sub.add_parser("lowercase", help="enforce rule s6 strictly lowercase filenames and markdown surfaces")
     p_lc.add_argument("repo", type=Path)
     p_lc.add_argument("--json", action="store_true")
@@ -582,6 +649,18 @@ def main() -> int:
         else:
             print(f"[colony-strip-gate] LEAN BLOCKED ({res['violation_count']} violation(s)):", file=sys.stderr)
             for v in res["violations"][:25]:
+                print(f"  - [{v['rule']}] {v['file']}: {v['detail']}", file=sys.stderr)
+        return 0 if res["passed"] else 1
+
+    if args.cmd == "cavity":
+        res = audit_cavity_confinement(args.repo)
+        if args.json:
+            print(json.dumps(res, indent=2))
+        elif res["passed"]:
+            print(f"[colony-strip-gate] cavity pass ({res['lean_models_checked']} lean models, {res['native_c_checked']} native c files)")
+        else:
+            print(f"[colony-strip-gate] cavity blocked ({res['violation_count']} violation(s)):", file=sys.stderr)
+            for v in res["violations"][:20]:
                 print(f"  - [{v['rule']}] {v['file']}: {v['detail']}", file=sys.stderr)
         return 0 if res["passed"] else 1
 

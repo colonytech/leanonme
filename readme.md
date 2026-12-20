@@ -25,7 +25,7 @@ python3 tools/colony-strip-gate audit /path/to/repo
 python3 tools/colony-strip-gate lowercase /path/to/repo
 ```
 
-## lean 4.35.0 mathematical spine (`lean/`, `124` axiom-checked theorems)
+## lean 4.35.0 mathematical spine (`lean/`, `128` axiom-checked theorems)
 
 | module | verified scope |
 | :--- | :--- |
@@ -38,6 +38,7 @@ python3 tools/colony-strip-gate lowercase /path/to/repo
 | `lean/merlin_h3_native.lean` | structural abi bounds, reversible `ycocg-r` mod-256 lifting roundtrip, and `rotl32` invertibility |
 | `lean/merlin_h3_stack.lean` | `n5` involutory xor rollback, `hwm1-sl2` unit determinant, and `n3a` bounds |
 | `lean/merlin_jolt.lean` | 40 pure-softspace cavity, prefix-xor jump, blackboard l1d budget, reed-solomon mds, and reversible lifting theorems |
+| `lean/cavity_core.lean` | mandatory unified reversible particle-cavity carrier (`pass_h` + `pbit` + `liquidlight` + `softshell` on one shared generation) and anti-hijack theorems refuting list `.tail` undo, irreversible key-overwrite stores, and decoupled host dispatchers |
 | `lean/check_all.lean` | master ledger importing all nine modules under one `-DwarningAsError=true` kernel check |
 
 ## mechanical gates (`tools/` and `locks/`)
@@ -49,6 +50,7 @@ python3 tools/colony-strip-gate lowercase /path/to/repo
 - **s4 zero proxy metrics:** rejects token hash-table prism caches (`joltprismslot`) and decoupled hamming `eff_lz` lookup proxies.
 - **s5 strip-softspace ablation (`tools/colony-strip-gate ablate`):** requires the mounted native core to exit `0` and the stripped build to fail closed.
 - **s6 lowercase surface lock (`tools/colony-strip-gate lowercase`):** enforces lowercase filenames, markdown prose, headings, descriptions, and captions across every repository and surface.
+- **s7 reversible particle-cavity confinement (`tools/colony-strip-gate cavity`):** blocks lean hijacking by requiring every model to bind directly to `leanonme.cavity_core` (`unified_cavity` + `cavity_transition`) and rejecting generic `list` continuations, `.tail` undo, irreversible overwrite stores, standalone dispatchers, and toy c stubs.
 - **server-side enforcement (`tools/forgejo-pre-receive`):** rejects any push violating `architecture-lock.json` before it enters canonical history.
 
 ## 8-phase card discipline

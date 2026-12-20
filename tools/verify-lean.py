@@ -16,6 +16,7 @@ ORDER = [
     "algebra",
     "reverse_uno",
     "jolt_spec",
+    "cavity_core",
     "mining_spec",
     "merlin_roofline",
     "merlin_h3_native",

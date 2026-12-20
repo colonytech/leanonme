@@ -9,7 +9,9 @@
     "required_files": [
       "policy.lean",
       "algebra.lean",
-      "reverse_uno.lean"
+      "reverse_uno.lean",
+      "jolt_spec.lean",
+      "cavity_core.lean"
     ],
     "required_theorems": [
       "native_needs_lean",
@@ -18,7 +20,10 @@
       "future_separates",
       "no_horizon_cap",
       "host_only_renderer_violates_faithfulness",
-      "fallback_runtime_violates_strip_ablation"
+      "fallback_runtime_violates_strip_ablation",
+      "list_tail_undo_not_injective",
+      "overwrite_store_not_injective",
+      "decoupled_generation_breaks_confinement"
     ],
     "allowed_axioms": [
       "propext",
@@ -32,5 +37,6 @@
     "\\bMath\\.min\\s*\\(\\s*100_?000n?\\b",
     "\\bnew\\s+(?:CompressionStream|DecompressionStream)\\s*\\(",
     "\\bindexedDB\\.open\\b"
-  ]
+  ],
+  "enforce_cavity_confinement": true
 }

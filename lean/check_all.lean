@@ -2,6 +2,7 @@ import policy
 import algebra
 import reverse_uno
 import jolt_spec
+import cavity_core
 import mining_spec
 import merlin_roofline
 import merlin_h3_native
