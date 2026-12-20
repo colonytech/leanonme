@@ -48,6 +48,12 @@ def main() -> int:
                 sys.stderr.write(res.stderr or res.stdout)
                 return 1
             lock = json.loads((td / "architecture-lock.json").read_text(encoding="utf-8"))
+            if lock.get("enforce_affirmative_language", False):
+                lang = subprocess.run([strip_gate, "language", str(td)], capture_output=True, text=True)
+                if lang.returncode != 0:
+                    sys.stderr.write(f"[leanonme pre-receive] rejected {ref} ({new_sha[:12]}) on affirmative language (s8):\n")
+                    sys.stderr.write(lang.stderr or lang.stdout)
+                    return 1
             if lock.get("enforce_cavity_confinement", False):
                 cav = subprocess.run([strip_gate, "cavity", str(td)], capture_output=True, text=True)
                 if cav.returncode != 0:
