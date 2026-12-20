@@ -1,0 +1,36 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/demos",
+  "enforce_lowercase": true,
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "proofs/lean",
+    "required_files": [
+      "policy.lean",
+      "algebra.lean",
+      "reverse_uno.lean"
+    ],
+    "required_theorems": [
+      "native_needs_lean",
+      "retire_needs_native",
+      "preserves_distinction",
+      "future_separates",
+      "no_horizon_cap",
+      "host_only_renderer_violates_faithfulness",
+      "fallback_runtime_violates_strip_ablation"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "min_zero_import_wasm": 1,
+  "forbidden_patterns": [
+    "\\bforce(?:Js)?Fallback\\b",
+    "\\bMath\\.min\\s*\\(\\s*100_?000n?\\b",
+    "\\bnew\\s+(?:CompressionStream|DecompressionStream)\\s*\\(",
+    "\\bindexedDB\\.open\\b"
+  ]
+}

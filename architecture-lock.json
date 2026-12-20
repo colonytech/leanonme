@@ -1,0 +1,52 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/leanonme",
+  "enforce_lowercase": true,
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "lean",
+    "required_files": [
+      "policy.lean",
+      "algebra.lean",
+      "reverse_uno.lean",
+      "jolt_spec.lean",
+      "mining_spec.lean",
+      "merlin_roofline.lean",
+      "merlin_h3_native.lean",
+      "merlin_h3_stack.lean",
+      "merlin_jolt.lean",
+      "check_all.lean"
+    ],
+    "required_theorems": [
+      "native_needs_lean",
+      "retire_needs_native",
+      "dependency_witnessed",
+      "preserves_distinction",
+      "future_separates",
+      "no_horizon_cap",
+      "capped_impl_violates_full_domain",
+      "host_only_renderer_violates_faithfulness",
+      "fallback_runtime_violates_strip_ablation",
+      "pass_h_involution_exact",
+      "trig_plus_n2_exact",
+      "hash_cache_violates_gate_h6",
+      "proxy_metric_violates_consensus_soundness",
+      "n2_xor_particle_involution",
+      "aufhebung_xor_involutory"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "min_zero_import_wasm": 0,
+  "mandatory_native_symbols": [],
+  "forbidden_patterns": [
+    "\\bforce(?:Js)?Fallback\\b",
+    "\\bdsv41_slice_rows\\b",
+    "\\bdsv41_head_vocab\\b",
+    "\\bbrew\\s+install\\s+llama\\.cpp\\b"
+  ]
+}

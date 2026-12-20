@@ -1,0 +1,53 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/jolt",
+  "enforce_lowercase": true,
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "proofs/lean",
+    "required_files": [
+      "reverse_uno.lean",
+      "jolt_spec.lean"
+    ],
+    "required_theorems": [
+      "capped_impl_violates_full_domain",
+      "fallback_runtime_violates_strip_ablation",
+      "pass_h_involution_exact",
+      "n3a_of_fin_to_fin",
+      "trig_plus_n2_exact",
+      "imp9_single_bit_tamper_refused",
+      "hash_cache_violates_gate_h6"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "min_zero_import_wasm": 1,
+  "mandatory_native_symbols": [
+    "jolt_cavity_create",
+    "jolt_pass_h_involution",
+    "pbit_hilbert_encode",
+    "pbit_zeckendorf_encode",
+    "jolt_n3a_resolve_block",
+    "jolt_trig_expand_givens_cayley",
+    "jolt_warm_write_layer",
+    "jolt_imp9_seal_verify"
+  ],
+  "forbidden_patterns": [
+    "\\bforce(?:Js)?Fallback\\b",
+    "\\bdsv41_slice_rows\\b",
+    "\\bdsv41_head_vocab\\b",
+    "\\bJoltPrismSlot\\b",
+    "\\bJOLT_PRISM_MASK\\b",
+    "\\barray\\.array\\s*\\(\\s*['\"]f['\"]",
+    "std::memcpy\\s*\\(\\s*\\[b[wsbxy]\\s+contents\\]",
+    "\\bbrew\\s+install\\s+llama\\.cpp\\b"
+  ],
+  "storage_policy": {
+    "weights_root": "/volumes/colonytech/working/models",
+    "internal_ssd_staging_bytes": 0
+  }
+}

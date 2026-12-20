@@ -1,0 +1,607 @@
+#!/usr/bin/env python3
+"""colony-strip-gate — Mechanical Anti-Nerf, Shelfware, Escape-Hatch & Strip-Ablation Gate.
+
+Eliminates the 98% / 2% collapse pattern across Colony and Aquarius repositories by
+mechanically rejecting:
+  S1. Escape hatches, fallback switches, legacy ML/llama installers, and cap knobs
+  S2. Detached native primitives (shelfware C11/Metal/CUDA kernels unbuilt in Makefile)
+  S3. Host-language shadow computation loops & raw per-dispatch GPU memcpy bypasses
+  S4. Counterfeit proxy scoring (Hamming eff_lz lookup tables, token-hash Prism caches)
+  S5. ARCHITECTURE-LOCK.json mandatory native symbols & zero-import WASM contracts
+  S6. Strip-softspace ablation proof (native present => PASS, native stripped => FAIL CLOSED)
+
+Subcommands:
+  colony-strip-gate audit <repo_dir> [--json]
+  colony-strip-gate ablate --native-cmd <cmd> --stripped-cmd <cmd> --out <receipt.json>
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Dict, List, Tuple
+
+SKIP_DIRS = {
+    ".git",
+    "node_modules",
+    "dist",
+    "dist-tests",
+    "build",
+    "target",
+    "__pycache__",
+    "katex",
+    "fonts",
+    "third_party",
+    "vendor",
+    "test",
+    "tests",
+    "bench",
+    "examples",
+    "research",
+    "evidence",
+    "receipts",
+    "prototype",
+    "docs",
+    "assets",
+}
+
+NATIVE_SRC_EXTS = {".c", ".cc", ".cpp", ".mm", ".cu"}
+HOST_SRC_EXTS = {".py", ".ts", ".tsx", ".js", ".mjs", ".cjs"}
+SCRIPT_EXTS = {".sh", ".ps1"}
+
+# S1: Forbidden escape hatches, fallback flags, legacy installers, cap knobs
+S1_RULES: List[Tuple[str, re.Pattern[str], str]] = [
+    ("FORCE_JS_FALLBACK", re.compile(r"\bforce(?:Js)?Fallback\b"), "JS fallback escape hatch forbidden; execute native C11/Wasm exclusively"),
+    ("DSV41_CAP_KNOB", re.compile(r"\b(?:dsv41_slice_rows|dsv41_head_vocab)\b"), "dsv41 truncation cap knob forbidden; run full width natively"),
+    ("LEGACY_LLAMA_INSTALL", re.compile(r"\bbrew\s+install\s+llama\.cpp\b|\bcommand\s+-v\s+llama-server\b"), "legacy llama.cpp installer forbidden; install native jolt runtime"),
+    ("LEGACY_100K_CLAMP", re.compile(r"\bMath\.min\s*\(\s*100_?000n?\b|\b(?:maxIter|baseIter|adaptiveIter|horizon)\s*(?:<=|>=|<|>)\s*100_?000n?\b"), "100k iteration clamp forbidden; preserve unbounded native depth"),
+    ("LEGACY_ZOOM_CAP", re.compile(r"\bzoom\s*<=\s*256\b"), "zoom<=256 cap forbidden; preserve unbounded dyadic depth"),
+    ("HOST_SNAPSHOT_COMPRESS", re.compile(r"\bnew\s+(?:CompressionStream|DecompressionStream)\s*\("), "host snapshot compression forbidden; keep deltas sparse in C11/Wasm"),
+    ("P2WSH_SURROGATE", re.compile(r"\bregtest_p2wsh_(?:address|spk_hex)\b"), "P2WSH surrogate path forbidden on canonical BIP 360 P2MR consensus"),
+]
+
+# S3: Host shadow simulation & raw GPU memcpy bypasses
+S3_RULES: List[Tuple[str, re.Pattern[str], str]] = [
+    ("PYTHON_ARRAY_TENSOR_LOOP", re.compile(r"\barray\.array\s*\(\s*['\"]f['\"]"), "Python array.array float tensor loop forbidden in live inference; move loop into C11/Metal/Wasm"),
+    ("RAW_GPU_MEMCPY_DISPATCH", re.compile(r"std::memcpy\s*\(\s*\[b[wsbxy]\s+contents\]"), "raw per-dispatch std::memcpy weight upload forbidden; execute inside resident Pass H / N3a cavity"),
+]
+
+# S4: Counterfeit proxy metrics standing in for real targets
+S4_RULES: List[Tuple[str, re.Pattern[str], str]] = [
+    ("HASH_TABLE_PRISM_PROXY", re.compile(r"\b(?:JoltPrismSlot|JOLT_PRISM_MASK)\b"), "open-addressed token hash table forbidden as Pass-2 Prism; link IMP-9 trigonometric crystal resolver"),
+    ("HAMMING_EFF_LZ_PROXY", re.compile(r"\b(?:kVessel80MaxHamming|SSTEN_B1_MAX_HAMMING_FOR_ZEROS|SSTEN_MCT21_MAX_HAMMING_FOR_ZEROS|hamming_admissible|max_hamming|eff_lz)\b"), "Hamming-distance eff_lz lookup proxy forbidden; verify real SHA256d(header) against target bits"),
+]
+
+# Compression exemptions for transport framing files (matches colony-invariant-gate)
+COMPRESSION_EXEMPT = {"src/protocol.js", "fluid/src/protocol.js", "driver/adapters/shared.mjs"}
+
+
+def iter_prod_files(repo: Path) -> List[Path]:
+    out: List[Path] = []
+    for root, dirs, files in os.walk(repo, followlinks=False):
+        dirs[:] = [d for d in sorted(dirs) if d not in SKIP_DIRS]
+        rpath = Path(root)
+        for fn in sorted(files):
+            fp = rpath / fn
+            if fp.is_symlink():
+                continue
+            rel = fp.relative_to(repo).as_posix()
+            if ".test." in fn or ".spec." in fn or fn.endswith(".d.ts"):
+                continue
+            out.append(fp)
+    return out
+
+
+def check_wasm_zero_import(wasm_path: Path) -> Tuple[bool, str]:
+    """Parse WASM binary sections cleanly in pure Python and verify import section count == 0."""
+    data = wasm_path.read_bytes()
+    if len(data) < 8 or data[:4] != b"\x00asm":
+        return False, "invalid wasm magic"
+    pos = 8
+    n = len(data)
+
+    def read_u32_leb(offset: int) -> Tuple[int, int]:
+        val = 0
+        shift = 0
+        while offset < n:
+            b = data[offset]
+            offset += 1
+            val |= (b & 0x7F) << shift
+            if not (b & 0x80):
+                return val, offset
+            shift += 7
+        return val, offset
+
+    while pos < n:
+        sec_id = data[pos]
+        pos += 1
+        sec_len, pos = read_u32_leb(pos)
+        if sec_id == 2:  # Import section
+            cnt, _ = read_u32_leb(pos)
+            if cnt > 0:
+                return False, f"wasm has {cnt} external import(s); 0 imports required"
+        pos += sec_len
+    return True, "0 imports"
+
+
+
+LEAN_DECL_RX = re.compile(
+    r"^\s*(?:private\s+|protected\s+)?(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)", re.M
+)
+LEAN_BAD_RULES: List[Tuple[str, re.Pattern[str], str]] = [
+    ("S0_LEAN_SORRY", re.compile(r"\bsorry\b"), "Lean proof contains `sorry`"),
+    ("S0_LEAN_ADMIT", re.compile(r"\badmit\b"), "Lean proof contains `admit`"),
+    ("S0_LEAN_CUSTOM_AXIOM", re.compile(r"^\s*axiom\s+(\S+)", re.M), "Lean proof introduces custom axiom"),
+    ("S0_LEAN_NATIVE_DECIDE", re.compile(r"\bnative_decide\b"), "Lean proof relies on unverified `native_decide`"),
+    ("S0_LEAN_UNSAFE", re.compile(r"\bunsafe\b"), "Lean proof uses `unsafe`"),
+    ("S0_LEAN_PARTIAL", re.compile(r"^\s*partial\s+def\s+(\S+)", re.M), "Lean specification uses non-terminating `partial def`"),
+    ("S0_LEAN_VACUOUS_TRUE", re.compile(r":\s*True\s*:=\s*(?:trivial|True\.intro)\b"), "Lean theorem proves vacuous `True`"),
+]
+
+
+def strip_lean_comments(txt: str) -> str:
+    no_blk = re.sub(r"/-.*?-/", lambda m: "\n" * m.group(0).count("\n"), txt, flags=re.S)
+    return re.sub(r"--[^\n]*", "", no_blk)
+
+
+
+ALLOWED_STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+
+
+def find_lean_binary() -> str | None:
+    candidates = [
+        os.environ.get("COLONY_LEAN_BIN", ""),
+        "/private/tmp/lean-4.35.0/bin/lean",
+        "/Volumes/colonytech/Working/Toolchains/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean",
+        "/private/tmp/aquarius-design.qi5ceKhh/lean-4.35.0-darwin_aarch64/bin/lean",
+        "/opt/homebrew/bin/lean",
+    ]
+    for c in candidates:
+        if c and Path(c).is_file() and os.access(c, os.X_OK):
+            # Avoid unconfigured elan shim when no toolchain is installed yet
+            chk = subprocess.run([c, "--version"], capture_output=True, text=True)
+            if chk.returncode == 0 and "Lean" in chk.stdout:
+                return c
+    return None
+
+
+def verify_lean_kernel(lean_files: List[Path], base: Path) -> Tuple[List[Dict[str, str]], List[Dict]]:
+    lean_bin = find_lean_binary()
+    if not lean_bin:
+        return ([{"rule": "S0_LEAN_KERNEL_MISSING", "file": str(base), "detail": "no executable Lean 4 kernel found on host"}], [])
+    violations: List[Dict[str, str]] = []
+    results: List[Dict] = []
+    ax_rx = re.compile(r"^'([^']+)' depends on axioms: \[(.*)\]$", re.M)
+    no_ax_rx = re.compile(r"^'([^']+)' does not depend on any axioms$", re.M)
+    for lf in lean_files:
+        rel = lf.relative_to(base).as_posix()
+        proc = subprocess.run([lean_bin, "-R", str(base), "-DwarningAsError=true", str(lf)], cwd=str(base), capture_output=True, text=True)
+        combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
+        axioms_seen = set()
+        checked_thms = 0
+        for m in ax_rx.finditer(combined):
+            checked_thms += 1
+            for ax in [a.strip() for a in m.group(2).split(",") if a.strip()]:
+                axioms_seen.add(ax)
+                if ax not in ALLOWED_STANDARD_AXIOMS:
+                    violations.append({
+                        "rule": "S0_LEAN_NONSTANDARD_AXIOM",
+                        "file": rel,
+                        "detail": f"theorem `{m.group(1)}` depends on forbidden axiom `{ax}`",
+                    })
+        for _ in no_ax_rx.finditer(combined):
+            checked_thms += 1
+        if proc.returncode != 0:
+            tail = combined.strip().splitlines()[-4:]
+            violations.append({
+                "rule": "S0_LEAN_KERNEL_ERROR",
+                "file": rel,
+                "detail": "Lean 4 kernel rejected file: " + " | ".join(tail)[:280],
+            })
+        results.append({
+            "file": rel,
+            "rc": proc.returncode,
+            "axiom_checked_theorems": checked_thms,
+            "axioms": sorted(axioms_seen),
+        })
+    return violations, results
+
+
+def audit_lean_sources(target: Path, required_files: List[str] | None = None, required_theorems: List[str] | None = None) -> Dict:
+    target = target.resolve()
+    violations: List[Dict[str, str]] = []
+    if target.is_file():
+        lean_files = [target]
+        base = target.parent
+    else:
+        lean_files = sorted(
+            f for f in target.rglob("*.lean")
+            if ".lake" not in f.parts and ".git" not in f.parts and not f.is_symlink()
+        )
+        base = target
+
+    found_theorems = set()
+    total_lines = 0
+    total_theorems = 0
+    total_print_axioms = 0
+
+    for lf in lean_files:
+        rel = lf.relative_to(base).as_posix()
+        raw = lf.read_text(encoding="utf-8", errors="ignore")
+        total_lines += raw.count("\n") + 1
+        clean = strip_lean_comments(raw)
+        thms = LEAN_DECL_RX.findall(clean)
+        total_theorems += len(thms)
+        found_theorems.update(thms)
+        total_print_axioms += len(re.findall(r"^\s*#print\s+axioms\b", clean, re.M))
+        for rule_id, rx, msg in LEAN_BAD_RULES:
+            m = rx.search(clean)
+            if m:
+                ln = clean.count("\n", 0, m.start()) + 1
+                violations.append({
+                    "rule": rule_id,
+                    "file": f"{rel}:{ln}",
+                    "detail": f"{msg} (matched `{m.group(0).strip()}`)",
+                })
+
+    if required_files:
+        for rf in required_files:
+            if not (base / rf).is_file():
+                violations.append({
+                    "rule": "S0_LEAN_MISSING_SPEC",
+                    "file": rf,
+                    "detail": f"mandatory Lean-first specification `{rf}` is missing",
+                })
+
+    if required_theorems:
+        for rt in required_theorems:
+            short = rt.split(".")[-1]
+            if rt not in found_theorems and short not in found_theorems:
+                violations.append({
+                    "rule": "S0_LEAN_MISSING_THEOREM",
+                    "file": "ARCHITECTURE-LOCK.json",
+                    "detail": f"mandatory Lean theorem `{rt}` missing from specification",
+                })
+
+    return {
+        "schema": "colony.strip_gate.lean.v1",
+        "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "target": str(target),
+        "lean_files": len(lean_files),
+        "lean_lines": total_lines,
+        "theorems_and_lemmas": total_theorems,
+        "print_axioms_checks": total_print_axioms,
+        "passed": len(violations) == 0 and len(lean_files) > 0,
+        "violation_count": len(violations),
+        "violations": violations,
+    }
+
+
+
+def audit_lowercase_surfaces(repo: Path) -> Dict:
+    """rule s6: enforce strictly lowercase filenames and markdown prose/headings."""
+    repo = repo.resolve()
+    violations: List[Dict[str, str]] = []
+    checked = 0
+    for root, dirs, files in os.walk(repo, followlinks=False):
+        dirs[:] = [d for d in sorted(dirs) if d not in {".git", ".lake", "node_modules", "__pycache__"}]
+        rpath = Path(root)
+        for d in dirs:
+            if any(ch.isupper() for ch in d):
+                rel = (rpath / d).relative_to(repo).as_posix()
+                violations.append({"rule": "S6_UPPERCASE_PATH", "file": rel, "detail": f"directory `{rel}` contains uppercase characters"})
+        for fn in sorted(files):
+            fp = rpath / fn
+            if fp.is_symlink():
+                continue
+            rel = fp.relative_to(repo).as_posix()
+            if any(ch.isupper() for ch in fn):
+                violations.append({"rule": "S6_UPPERCASE_PATH", "file": rel, "detail": f"filename `{rel}` contains uppercase characters"})
+            if fp.suffix.lower() == ".md":
+                checked += 1
+                txt = fp.read_text(encoding="utf-8", errors="ignore")
+                no_fence = re.sub(r"```.*?```", lambda m: "\n" * m.group(0).count("\n"), txt, flags=re.S)
+                for idx, line in enumerate(no_fence.splitlines(), 1):
+                    stripped = re.sub(r"`[^`]*`", "", line)
+                    stripped = re.sub(r"\(https?://[^)]*\)", "()", stripped)
+                    stripped = re.sub(r"\(/[^)]*\)", "()", stripped)
+                    stripped = re.sub(r"<[^>]+>", "", stripped)
+                    caps = re.findall(r"[A-Z]", stripped)
+                    if caps:
+                        violations.append({
+                            "rule": "S6_UPPERCASE_SURFACE",
+                            "file": f"{rel}:{idx}",
+                            "detail": f"uppercase character(s) `{''.join(caps[:8])}` in prose/heading: `{line.strip()[:90]}`",
+                        })
+                        break
+    return {
+        "schema": "colony.strip_gate.lowercase.v1",
+        "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "repo": str(repo),
+        "markdown_files_checked": checked,
+        "passed": len(violations) == 0,
+        "violation_count": len(violations),
+        "violations": violations,
+    }
+
+
+def audit_repo(repo: Path) -> Dict:
+    repo = repo.resolve()
+    violations: List[Dict[str, str]] = []
+    prod_files = iter_prod_files(repo)
+
+    makefiles: List[Tuple[str, str]] = []
+    native_srcs: List[Path] = []
+    wasm_files: List[Path] = []
+    text_cache: Dict[str, str] = {}
+
+    for fp in prod_files:
+        rel = fp.relative_to(repo).as_posix()
+        suf = fp.suffix.lower()
+        if suf == ".wasm":
+            wasm_files.append(fp)
+            ok, msg = check_wasm_zero_import(fp)
+            if not ok:
+                violations.append({"rule": "S5_WASM_IMPORTS", "file": rel, "detail": msg})
+            continue
+        if fp.stat().st_size > 2_000_000:
+            continue
+        if fp.name in ("Makefile", "makefile") or suf in NATIVE_SRC_EXTS | HOST_SRC_EXTS | SCRIPT_EXTS | {".h", ".cuh", ".inc", ".rs"}:
+            txt = fp.read_text(encoding="utf-8", errors="ignore")
+            text_cache[rel] = txt
+            if fp.name in ("Makefile", "makefile"):
+                makefiles.append((rel, txt))
+            if suf in NATIVE_SRC_EXTS:
+                native_srcs.append(fp)
+
+    # S1, S3, S4 pattern checks
+    for rel, txt in text_cache.items():
+        if rel.endswith("legacyVisit.ts") or rel == "tools/colony-strip-gate" or rel.startswith("locks/"):
+            continue
+        for rule_id, rx, msg in S1_RULES + S3_RULES + S4_RULES:
+            if rule_id == "HOST_SNAPSHOT_COMPRESS" and rel in COMPRESSION_EXEMPT:
+                continue
+            m = rx.search(txt)
+            if m:
+                line_no = txt.count("\n", 0, m.start()) + 1
+                violations.append({
+                    "rule": rule_id,
+                    "file": f"{rel}:{line_no}",
+                    "detail": f"{msg} (matched `{m.group(0).strip()}`)",
+                })
+
+    # S2: Detached native shelfware check (every prod native .c/.mm/.cu must be referenced by a Makefile or #include)
+    if makefiles and native_srcs:
+        all_make_and_hdr = "\n".join(t for _, t in makefiles) + "\n" + "\n".join(
+            t for r, t in text_cache.items() if r.endswith((".sh", ".c", ".mm", ".cu", ".h", ".py", ".mjs"))
+        )
+        all_make_only = "\n".join(t for _, t in makefiles)
+        for nf in native_srcs:
+            rel = nf.relative_to(repo).as_posix()
+            stem = nf.stem
+            fname = nf.name
+            if fname not in all_make_only and stem not in all_make_only:
+                # Allow if explicitly #included by another compiled C/MM file
+                if f'"{fname}"' not in all_make_and_hdr and f"/{fname}" not in all_make_and_hdr:
+                    violations.append({
+                        "rule": "S2_DETACHED_NATIVE_SHELFWARE",
+                        "file": rel,
+                        "detail": f"production native file `{fname}` is absent from every Makefile target",
+                    })
+
+    # S5: ARCHITECTURE-LOCK.json enforcement when present
+    lock_path = repo / "architecture-lock.json" if (repo / "architecture-lock.json").is_file() else (repo / "ARCHITECTURE-LOCK.json")
+    lock_status = "ABSENT"
+    if lock_path.is_file():
+        lock_status = "PRESENT"
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        # Check forbidden_patterns declared in lock
+        for pat in lock.get("forbidden_patterns", []):
+            rx = re.compile(pat)
+            for rel, txt in text_cache.items():
+                if rel in ("architecture-lock.json", "ARCHITECTURE-LOCK.json"):
+                    continue
+                m = rx.search(txt)
+                if m:
+                    line_no = txt.count("\n", 0, m.start()) + 1
+                    violations.append({
+                        "rule": "S5_LOCK_FORBIDDEN",
+                        "file": f"{rel}:{line_no}",
+                        "detail": f"ARCHITECTURE-LOCK forbidden pattern `{pat}` matched `{m.group(0).strip()}`",
+                    })
+        # Check mandatory_native_symbols appear in native sources / compiled artifacts
+        all_native_text = "\n".join(
+            txt for rel, txt in text_cache.items() if Path(rel).suffix.lower() in NATIVE_SRC_EXTS | {".h", ".cuh", ".inc", ".rs"}
+        )
+        for sym in lock.get("mandatory_native_symbols", []):
+            if sym not in all_native_text:
+                violations.append({
+                    "rule": "S5_LOCK_MISSING_SYMBOL",
+                    "file": "ARCHITECTURE-LOCK.json",
+                    "detail": f"mandatory native symbol `{sym}` missing from production native sources",
+                })
+        # Check mandatory wasm count if declared
+        lean_spec = lock.get("lean_spec")
+        if isinstance(lean_spec, dict) and lean_spec.get("require_lean_first", False):
+            lean_root = repo / str(lean_spec.get("root", "."))
+            lres = audit_lean_sources(
+                lean_root,
+                required_files=list(lean_spec.get("required_files", [])),
+                required_theorems=list(lean_spec.get("required_theorems", [])),
+            )
+            if not lres["passed"]:
+                if lres["lean_files"] == 0:
+                    violations.append({
+                        "rule": "S0_LEAN_MISSING_SPEC",
+                        "file": str(lean_spec.get("root", ".")),
+                        "detail": "require_lean_first=true but zero .lean specification files exist",
+                    })
+                violations.extend(lres["violations"])
+        if lock.get("enforce_lowercase", False):
+            lc_res = audit_lowercase_surfaces(repo)
+            if not lc_res["passed"]:
+                violations.extend(lc_res["violations"])
+        min_wasm = int(lock.get("min_zero_import_wasm", 0))
+        if len(wasm_files) < min_wasm:
+            violations.append({
+                "rule": "S5_LOCK_WASM_COUNT",
+                "file": "ARCHITECTURE-LOCK.json",
+                "detail": f"requires >= {min_wasm} zero-import .wasm binary(s), found {len(wasm_files)}",
+            })
+
+    return {
+        "schema": "colony.strip_gate.audit.v1",
+        "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "repo": str(repo),
+        "repo_name": repo.name,
+        "prod_files_scanned": len(text_cache),
+        "native_sources": len(native_srcs),
+        "wasm_binaries": len(wasm_files),
+        "architecture_lock": lock_status,
+        "passed": len(violations) == 0,
+        "violation_count": len(violations),
+        "violations": violations,
+    }
+
+
+def run_ablation(native_cmd: str, stripped_cmd: str, cwd: Path, out_path: Path) -> int:
+    t_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    p_nat = subprocess.run(native_cmd, shell=True, cwd=str(cwd), capture_output=True, text=True)
+    p_str = subprocess.run(stripped_cmd, shell=True, cwd=str(cwd), capture_output=True, text=True)
+
+    native_ok = p_nat.returncode == 0
+    stripped_failed_closed = p_str.returncode != 0
+    passed = native_ok and stripped_failed_closed
+
+    payload = {
+        "schema": "colony.strip_gate.ablation.v1",
+        "timestamp_utc": t_utc,
+        "cwd": str(cwd.resolve()),
+        "native_cmd": native_cmd,
+        "native_rc": p_nat.returncode,
+        "native_stdout_tail": p_nat.stdout[-600:],
+        "stripped_cmd": stripped_cmd,
+        "stripped_rc": p_str.returncode,
+        "stripped_stderr_tail": p_str.stderr[-600:],
+        "stripped_failed_closed": stripped_failed_closed,
+        "passed": passed,
+    }
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+    payload["sha256"] = digest
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    if passed:
+        print(f"[colony-strip-gate] ABLATION PASS (native rc=0, stripped rc={p_str.returncode} fail-closed) -> {out_path}")
+        return 0
+    print(
+        f"[colony-strip-gate] ABLATION BLOCKED (native rc={p_nat.returncode}, stripped rc={p_str.returncode}; "
+        f"stripped build MUST fail closed with rc != 0)",
+        file=sys.stderr,
+    )
+    return 1
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="colony-strip-gate")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_aud = sub.add_parser("audit", help="audit repository for nerfs, shelfware, fallbacks, and proxy metrics")
+    p_aud.add_argument("repo", type=Path)
+    p_aud.add_argument("--json", action="store_true")
+
+    p_lean = sub.add_parser("lean", help="Audit Lean 4 specification tree (S0: 0 sorry/admit/custom axioms)")
+    p_lean.add_argument("target", type=Path)
+    p_lean.add_argument("--json", action="store_true")
+    p_lean.add_argument("--out", type=Path, default=None)
+    p_lean.add_argument("--verify-kernel", action="store_true", help="Compile every .lean file with the live Lean 4 kernel and enforce standard axioms only")
+
+    p_lc = sub.add_parser("lowercase", help="enforce rule s6 strictly lowercase filenames and markdown surfaces")
+    p_lc.add_argument("repo", type=Path)
+    p_lc.add_argument("--json", action="store_true")
+
+    p_abl = sub.add_parser("ablate", help="Execute live Strip-Softspace ablation proof")
+    p_abl.add_argument("--native-cmd", required=True)
+    p_abl.add_argument("--stripped-cmd", required=True)
+    p_abl.add_argument("--cwd", type=Path, default=Path("."))
+    p_abl.add_argument("--out", type=Path, required=True)
+
+    args = ap.parse_args()
+    if args.cmd == "audit":
+        res = audit_repo(args.repo)
+        if args.json:
+            print(json.dumps(res, indent=2))
+        elif res["passed"]:
+            print(
+                f"[colony-strip-gate] PASS ({res['repo_name']}: {res['prod_files_scanned']} prod files, "
+                f"{res['native_sources']} native, {res['wasm_binaries']} 0-import wasm, lock={res['architecture_lock']})"
+            )
+        else:
+            print(
+                f"[colony-strip-gate] BLOCKED ({res['violation_count']} violation(s) in {res['repo_name']}):",
+                file=sys.stderr,
+            )
+            for v in res["violations"][:25]:
+                print(f"  - [{v['rule']}] {v['file']}: {v['detail']}", file=sys.stderr)
+            if res["violation_count"] > 25:
+                print(f"  ... and {res['violation_count'] - 25} more violation(s)", file=sys.stderr)
+        return 0 if res["passed"] else 1
+
+    if args.cmd == "lean":
+        res = audit_lean_sources(args.target)
+        if args.verify_kernel:
+            tgt = args.target.resolve()
+            lfiles = [tgt] if tgt.is_file() else sorted(
+                f for f in tgt.rglob("*.lean")
+                if ".lake" not in f.parts and ".git" not in f.parts and not f.is_symlink()
+            )
+            base = tgt.parent if tgt.is_file() else tgt
+            k_viols, k_res = verify_lean_kernel(lfiles, base)
+            res["kernel_verified"] = len(k_viols) == 0 and len(lfiles) > 0
+            res["kernel_results"] = k_res
+            res["violations"].extend(k_viols)
+            res["violation_count"] = len(res["violations"])
+            res["passed"] = res["violation_count"] == 0 and res["lean_files"] > 0
+        if args.out is not None:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
+        if args.json:
+            print(json.dumps(res, indent=2))
+        elif res["passed"]:
+            print(
+                f"[colony-strip-gate] LEAN PASS ({res['lean_files']} files, {res['lean_lines']} lines, "
+                f"{res['theorems_and_lemmas']} theorems/lemmas, {res['print_axioms_checks']} #print axioms, 0 sorry/admit/custom axioms)"
+            )
+        else:
+            print(f"[colony-strip-gate] LEAN BLOCKED ({res['violation_count']} violation(s)):", file=sys.stderr)
+            for v in res["violations"][:25]:
+                print(f"  - [{v['rule']}] {v['file']}: {v['detail']}", file=sys.stderr)
+        return 0 if res["passed"] else 1
+
+    if args.cmd == "lowercase":
+        res = audit_lowercase_surfaces(args.repo)
+        if args.json:
+            print(json.dumps(res, indent=2))
+        elif res["passed"]:
+            print(f"[colony-strip-gate] lowercase pass ({res['markdown_files_checked']} markdown files, 0 uppercase paths/surfaces)")
+        else:
+            print(f"[colony-strip-gate] lowercase blocked ({res['violation_count']} violation(s)):", file=sys.stderr)
+            for v in res["violations"][:20]:
+                print(f"  - [{v['rule']}] {v['file']}: {v['detail']}", file=sys.stderr)
+        return 0 if res["passed"] else 1
+
+    if args.cmd == "ablate":
+        return run_ablation(args.native_cmd, args.stripped_cmd, args.cwd, args.out)
+
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

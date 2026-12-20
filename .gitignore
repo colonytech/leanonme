@@ -1,0 +1,6 @@
+*.olean
+*.ilean
+*.c.trace
+__pycache__/
+.ds_store
+.DS_Store

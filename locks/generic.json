@@ -1,0 +1,26 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/template",
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "lean",
+    "required_files": [
+      "reverse_uno.lean",
+      "execution_order.lean"
+    ],
+    "required_theorems": [
+      "capped_impl_violates_full_domain",
+      "host_only_renderer_violates_faithfulness",
+      "fallback_runtime_violates_strip_ablation",
+      "involution_bijective",
+      "collapsing_distinguishable_states_violates_continuation",
+      "native_requires_lean_first"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

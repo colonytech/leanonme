@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""colony-boundary-hook — tail-anchored lean-first, four-ledger, strip-ablation & lowercase contract."""
+from __future__ import annotations
+
+import json
+import os
+import select
+import sys
+import time
+
+CONTRACT_BLOCK = (
+    "[softspace boundary contract — mechanical gates active]\n"
+    "0. lean first (mathematics is the sole source of truth): program and prove every algorithm, "
+    "full unbounded input domain, observability invariant, and forbidden shortcut in lean 4.35.0 "
+    "(sorry = 0, standard axioms only, -dwarningaserror=true) before writing c11/metal/cuda/wasm or host code.\n"
+    "1. c11 / wasm interior only: arbitrary-precision coordinates, chart promotions, history journals, "
+    "compression, and parcel/entity loops belong strictly in freestanding iso c11 and 0-import wasm.\n"
+    "2. thin host courier: host scripts instantiate wasm, forward scalar gestures/ticks, and pass "
+    "native optical commands or dirty texel sub-spans to gpu. forbidden in host couriers: multi-limb bigint "
+    "hex assembly, compressionstream snapshots, per-step indexeddb paging, and raw per-dispatch gpu memcpy.\n"
+    "3. zero artificial throttles: preserve unbounded dyadic depth, full active rows/vocab, and native resolution.\n"
+    "4. four-ledger two-point proof: verify with colony-invariant-gate --host-purity and colony-slope-gate "
+    "(>=100x scale span, arena ratio <= 1.0000x, n3a=0 rest = 0 wakes / 0 b).\n"
+    "5. strip-softspace ablation & zero shelfware: run colony-strip-gate audit and ablate. every native primitive "
+    "must build in makefile and execute on the live production path. if stripping softspace leaves the app working, "
+    "reject it as counterfeit.\n"
+    "6. strictly lowercase everywhere: every filename, readme, heading, repo description, commit message, caption, "
+    "and published surface stays strictly lowercase (enforced by colony-strip-gate lowercase)."
+)
+
+
+def read_stdin_nonblocking(budget_s: float = 0.12) -> bytes:
+    deadline = time.monotonic() + budget_s
+    buf = bytearray()
+    try:
+        fd = sys.stdin.fileno()
+        os.set_blocking(fd, False)
+    except Exception:
+        return b""
+    while time.monotonic() < deadline:
+        rem = max(0.0, deadline - time.monotonic())
+        try:
+            rdy, _, _ = select.select([fd], [], [], min(0.03, rem))
+        except Exception:
+            break
+        if not rdy:
+            if buf:
+                break
+            continue
+        try:
+            chunk = os.read(fd, 65536)
+        except BlockingIOError:
+            break
+        except Exception:
+            break
+        if not chunk:
+            break
+        buf.extend(chunk)
+        if len(buf) >= 262144:
+            break
+    return bytes(buf)
+
+
+def main() -> int:
+    try:
+        raw = read_stdin_nonblocking()
+        payload = json.loads(raw.decode("utf-8", errors="ignore")) if raw.strip() else {}
+        event = "UserPromptSubmit"
+        if isinstance(payload, dict) and isinstance(payload.get("hook_event_name"), str):
+            event = payload["hook_event_name"]
+        out = json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": event,
+                    "additionalContext": CONTRACT_BLOCK,
+                }
+            },
+            ensure_ascii=False,
+        )
+        sys.stdout.write(out + "\n")
+        sys.stdout.flush()
+    except Exception:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
