@@ -73,6 +73,11 @@ def main() -> int:
         if g1b.returncode != 0:
             print(f"[colony-node-runner] BLOCKED: node {args.node} failed colony-strip-gate", file=sys.stderr)
             return 1
+        print(f"[colony-node-runner] node={args.node}: running gate 1c (colony-strip-gate cavity s7)...")
+        g1c = subprocess.run([str(strip_gate), "cavity", str(repo)], env=env)
+        if g1c.returncode != 0:
+            print(f"[colony-node-runner] blocked: node {args.node} failed colony-strip-gate cavity (s7)", file=sys.stderr)
+            return 1
 
     print(f"[colony-node-runner] node={args.node}: running Gate 2 (colony-slope-gate {args.low} -> {args.high})...")
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
