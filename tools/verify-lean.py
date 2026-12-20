@@ -17,6 +17,7 @@ ORDER = [
     "reverse_uno",
     "jolt_spec",
     "cavity_core",
+    "kinetic_school",
     "intent_header",
     "mining_spec",
     "merlin_roofline",

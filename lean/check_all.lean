@@ -3,6 +3,7 @@ import algebra
 import reverse_uno
 import jolt_spec
 import cavity_core
+import kinetic_school
 import intent_header
 import mining_spec
 import merlin_roofline

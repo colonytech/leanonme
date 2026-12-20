@@ -19,7 +19,8 @@
       "merlin_jolt.lean",
       "check_all.lean",
       "cavity_core.lean",
-      "intent_header.lean"
+      "intent_header.lean",
+      "kinetic_school.lean"
     ],
     "required_theorems": [
       "native_needs_lean",
@@ -44,7 +45,12 @@
       "continuity_drift_rejected",
       "partition_reduces_candidates",
       "closed_lexicon_rejects_unknown",
-      "intent_header_preserves_cavity"
+      "intent_header_preserves_cavity",
+      "valid_cert_zero_work",
+      "school_couple_conserves_momentum",
+      "nested_pod_distinct_pbit_banks",
+      "shannon_law_plus_surprise_exact",
+      "pod_preserves_confinement"
     ],
     "allowed_axioms": [
       "propext",
