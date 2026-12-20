@@ -1,6 +1,6 @@
 # start here — lean-first native soft(er)space guide
 
-anyone building on `softspace`, `softerspace`, `pbit`, `liquidlight`, `softshell`, `highwayman`, or `jolt` starts from the mathematics. follow steps 0 through 4 in order.
+anyone building on `softspace`, `softerspace`, `pbit`, `liquidlight`, `softshell`, `highwayman`, or `pulsar` starts from the mathematics. follow steps 0 through 4 in order.
 
 ## step 0 — install lean 4.35.0 and verify the spine
 
