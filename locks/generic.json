@@ -12,7 +12,8 @@
       "algebra.lean",
       "reverse_uno.lean",
       "jolt_spec.lean",
-      "cavity_core.lean"
+      "cavity_core.lean",
+      "intent_header.lean"
     ],
     "required_theorems": [
       "native_needs_lean",
@@ -25,7 +26,12 @@
       "coupled_cavity_transition",
       "list_tail_undo_not_injective",
       "overwrite_store_not_injective",
-      "decoupled_generation_breaks_confinement"
+      "decoupled_generation_breaks_confinement",
+      "original_intent_immutable",
+      "continuity_drift_rejected",
+      "partition_reduces_candidates",
+      "closed_lexicon_rejects_unknown",
+      "intent_header_preserves_cavity"
     ],
     "allowed_axioms": [
       "propext",

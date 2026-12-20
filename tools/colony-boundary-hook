@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""colony-boundary-hook — tail-anchored lean-first, four-ledger, strip-ablation & lowercase contract."""
+"""colony-boundary-hook — tail-anchored lean-first, four-ledger, strip-ablation, lowercase & anti-bitdrift contract."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import select
 import sys
 import time
+from pathlib import Path
+from typing import Any
+
+HEX_CHARS = frozenset("0123456789abcdef")
+GENESIS_SHA256 = "0" * 64
+CONTRACT_SCHEMA = "leanonme.idekontrakt.v1"
+UNBOUND_RULE_LOCK_SHA256 = hashlib.sha256(b"rule-lock:unbound").hexdigest()
 
 CONTRACT_BLOCK = (
     "[softspace boundary contract — mechanical gates active]\n"
@@ -26,8 +34,180 @@ CONTRACT_BLOCK = (
     "reject it as counterfeit.\n"
     "6. strictly lowercase everywhere: every filename, readme, heading, repo description, commit message, caption, "
     "and published surface stays strictly lowercase (enforced by colony-strip-gate lowercase).\n"
-    "7. affirmative language only (s8): state observed proofs, receipts, and architecture directly. forbidden on every surface: self-sabotaging disclaimers (`no outside verification`, `no confirmation`, `independent audit not included`, `honest limits`, `limits of revision`, `makes no claim`, `does not prove`, `self-reported`, `developer preview`, `experimental release`, `4k` ceilings, stale `github.com/colonytech` urls). enforced by `colony-strip-gate language` and `scribed lint`."
+    "7. affirmative language only (s8): state observed proofs, receipts, and architecture directly. forbidden on every surface: self-sabotaging disclaimers (`no outside verification`, `no confirmation`, `independent audit not included`, `honest limits`, `limits of revision`, `makes no claim`, `does not prove`, `self-reported`, `developer preview`, `experimental release`, `4k` ceilings, stale legacy github mirror urls). enforced by `colony-strip-gate language` and `scribed lint`."
 )
+
+
+def _sha256_file(path: Path) -> str | None:
+    try:
+        if path.is_file():
+            return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return None
+    return None
+
+
+def _is_sha256(value: Any) -> bool:
+    return isinstance(value, str) and len(value) == 64 and all(ch in HEX_CHARS for ch in value)
+
+
+def _canonical_json_bytes(value: Any) -> bytes:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def _compute_continuity_sha256(orig: str, disc: str, crit: str, lock: str, prev: str) -> str:
+    payload = {
+        "criteria_sha256": crit,
+        "discovered_sha256": disc,
+        "original_intent_sha256": orig,
+        "previous_continuity_sha256": prev,
+        "rule_lock_sha256": lock,
+    }
+    return hashlib.sha256(_canonical_json_bytes(payload)).hexdigest()
+
+
+def _discover_roots(start_dir: Path) -> list[Path]:
+    roots: list[Path] = []
+    cur = start_dir.resolve()
+    for candidate in (cur, *cur.parents):
+        if (candidate / "architecture-lock.json").is_file() or (candidate / "ARCHITECTURE-LOCK.json").is_file() or (candidate / ".git").exists():
+            roots.append(candidate)
+            break
+    if not roots:
+        roots.append(cur)
+    env_root = os.environ.get("LEANONME_ROOT", "").strip()
+    if env_root:
+        p = Path(env_root)
+        if p.is_dir() and p.resolve() not in roots:
+            roots.append(p.resolve())
+    script_root = Path(__file__).resolve().parent.parent
+    if script_root.is_dir() and script_root not in roots:
+        roots.append(script_root)
+    return roots
+
+
+def _find_first_digest(roots: list[Path], rel_candidates: tuple[str, ...]) -> str | None:
+    for root in roots:
+        for rel in rel_candidates:
+            digest = _sha256_file(root / rel)
+            if digest is not None:
+                return digest
+    return None
+
+
+def _load_verified_intent_contract(contract_path: Path, live_rule_sha: str | None) -> dict[str, str] | None:
+    try:
+        data = json.loads(contract_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("schema") != CONTRACT_SCHEMA:
+        return None
+
+    original_intent = data.get("original_intent")
+    criteria = data.get("criteria")
+    orig_sha = data.get("original_intent_sha256")
+    crit_sha = data.get("criteria_sha256")
+    disc_sha = data.get("discovered_sha256")
+    rule_sha = data.get("rule_lock_sha256")
+    cont_sha = data.get("continuity_sha256")
+    prev_sha = data.get("previous_continuity_sha256")
+    rule_bound = data.get("rule_lock_bound")
+    refinements = data.get("discovered_refinements")
+    chain = data.get("chain")
+    step = data.get("step")
+
+    if not isinstance(original_intent, str) or not original_intent.strip() or "\x00" in original_intent:
+        return None
+    if not isinstance(criteria, str) or not criteria.strip() or "\x00" in criteria:
+        return None
+    if not all(_is_sha256(x) for x in (orig_sha, crit_sha, disc_sha, rule_sha, cont_sha, prev_sha)):
+        return None
+    if not isinstance(rule_bound, bool):
+        return None
+    if not rule_bound and rule_sha != UNBOUND_RULE_LOCK_SHA256:
+        return None
+    if rule_bound and rule_sha == UNBOUND_RULE_LOCK_SHA256:
+        return None
+    if hashlib.sha256(original_intent.encode("utf-8")).hexdigest() != orig_sha:
+        return None
+    if hashlib.sha256(criteria.encode("utf-8")).hexdigest() != crit_sha:
+        return None
+    if not isinstance(refinements, list) or not isinstance(chain, list):
+        return None
+    if not isinstance(step, int) or isinstance(step, bool) or step != len(refinements) or len(chain) != len(refinements) + 1:
+        return None
+    for idx, entry in enumerate(refinements, 1):
+        if not isinstance(entry, dict) or set(entry.keys()) != {"step", "discovery"}:
+            return None
+        if entry["step"] != idx or not isinstance(entry["discovery"], str) or not entry["discovery"].strip() or "\x00" in entry["discovery"]:
+            return None
+    if hashlib.sha256(_canonical_json_bytes(refinements)).hexdigest() != disc_sha:
+        return None
+
+    expected_prev = GENESIS_SHA256
+    for idx, link in enumerate(chain):
+        if not isinstance(link, dict) or link.get("step") != idx:
+            return None
+        l_orig = link.get("original_intent_sha256")
+        l_disc = link.get("discovered_sha256")
+        l_crit = link.get("criteria_sha256")
+        l_rule = link.get("rule_lock_sha256")
+        l_prev = link.get("previous_continuity_sha256")
+        l_cont = link.get("continuity_sha256")
+        if l_orig != orig_sha or l_crit != crit_sha or l_rule != rule_sha or l_prev != expected_prev:
+            return None
+        if l_disc != hashlib.sha256(_canonical_json_bytes(refinements[:idx])).hexdigest():
+            return None
+        if l_cont != _compute_continuity_sha256(l_orig, l_disc, l_crit, l_rule, l_prev):
+            return None
+        expected_prev = l_cont
+
+    if cont_sha != chain[-1]["continuity_sha256"] or prev_sha != chain[-1]["previous_continuity_sha256"]:
+        return None
+    if rule_bound and live_rule_sha is not None and live_rule_sha != rule_sha:
+        return None
+
+    return {
+        "original_intent_sha256": orig_sha,
+        "continuity_sha256": cont_sha,
+        "discovered_sha256": disc_sha,
+        "rule_lock_sha256": live_rule_sha or rule_sha,
+    }
+
+
+def build_anti_drift_header(payload: dict[str, Any]) -> str:
+    cwd_val = payload.get("cwd") if isinstance(payload, dict) else None
+    start_dir = Path(cwd_val) if isinstance(cwd_val, str) and Path(cwd_val).is_dir() else Path.cwd()
+    roots = _discover_roots(start_dir)
+
+    rule_lock_sha = _find_first_digest(roots, ("architecture-lock.json", "ARCHITECTURE-LOCK.json"))
+    cavity_core_sha = _find_first_digest(roots, ("lean/cavity_core.lean", "proofs/lean/cavity_core.lean", "cavity_core.lean"))
+
+    lines = ["[anti-bitdrift sha-256 header]"]
+    contract_env = os.environ.get("COLONY_INTENT_CONTRACT", "").strip()
+    if contract_env:
+        verified = _load_verified_intent_contract(Path(contract_env), rule_lock_sha)
+        if verified is not None:
+            header_line = (
+                f"H // O:{verified['original_intent_sha256'][:12]} "
+                f"// C:{verified['continuity_sha256'][:12]} "
+                f"// R:{verified['discovered_sha256'][:12]} "
+                f"// L:{verified['rule_lock_sha256'][:12]}"
+            )
+            lines.append(header_line)
+            lines.append(f"rule_lock_sha256={rule_lock_sha or 'unbound'}")
+            lines.append(f"cavity_core_sha256={cavity_core_sha or 'unbound'}")
+            lines.append(f"original_intent_sha256={verified['original_intent_sha256']}")
+            lines.append(f"continuity_sha256={verified['continuity_sha256']}")
+        else:
+            lines.append(f"rule_lock_sha256={rule_lock_sha or 'unbound'}")
+            lines.append(f"cavity_core_sha256={cavity_core_sha or 'unbound'}")
+            lines.append("intent_contract_status=drift_rejected")
+    else:
+        lines.append(f"rule_lock_sha256={rule_lock_sha or 'unbound'}")
+        lines.append(f"cavity_core_sha256={cavity_core_sha or 'unbound'}")
+
+    return "\n".join(lines) + "\n"
 
 
 def read_stdin_nonblocking(budget_s: float = 0.12) -> bytes:
@@ -69,11 +249,12 @@ def main() -> int:
         event = "UserPromptSubmit"
         if isinstance(payload, dict) and isinstance(payload.get("hook_event_name"), str):
             event = payload["hook_event_name"]
+        context = build_anti_drift_header(payload if isinstance(payload, dict) else {}) + CONTRACT_BLOCK
         out = json.dumps(
             {
                 "hookSpecificOutput": {
                     "hookEventName": event,
-                    "additionalContext": CONTRACT_BLOCK,
+                    "additionalContext": context,
                 }
             },
             ensure_ascii=False,

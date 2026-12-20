@@ -2,6 +2,7 @@
   "schema": "colony.architecture_lock.v1",
   "repo": "colonytech/leanonme",
   "enforce_lowercase": true,
+  "enforce_cavity_confinement": true,
   "lean_spec": {
     "require_lean_first": true,
     "toolchain": "leanprover/lean4:v4.35.0",
@@ -17,7 +18,8 @@
       "merlin_h3_stack.lean",
       "merlin_jolt.lean",
       "check_all.lean",
-      "cavity_core.lean"
+      "cavity_core.lean",
+      "intent_header.lean"
     ],
     "required_theorems": [
       "native_needs_lean",
@@ -37,7 +39,12 @@
       "aufhebung_xor_involutory",
       "list_tail_undo_not_injective",
       "overwrite_store_not_injective",
-      "decoupled_generation_breaks_confinement"
+      "decoupled_generation_breaks_confinement",
+      "original_intent_immutable",
+      "continuity_drift_rejected",
+      "partition_reduces_candidates",
+      "closed_lexicon_rejects_unknown",
+      "intent_header_preserves_cavity"
     ],
     "allowed_axioms": [
       "propext",

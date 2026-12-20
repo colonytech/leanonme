@@ -1,0 +1,538 @@
+#!/usr/bin/env python3
+"""colony-intent-header — sha-256 dual-ledger idekontrakt and closed-lexicon t-line tool."""
+from __future__ import annotations
+
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+SCHEMA_ID = "leanonme.idekontrakt.v1"
+GENESIS_SHA256 = "0" * 64
+UNBOUND_RULE_LOCK_SHA256 = hashlib.sha256(b"rule-lock:unbound").hexdigest()
+HEX_CHARS = frozenset("0123456789abcdef")
+
+DEFAULT_LEXICON: dict[str, str] = {
+    "t": "packed single-line work order",
+    "ts": "task-scoped authority boundary",
+    "y": "bounded reversible edit permitted",
+    "r": "irreversible external effect blocked",
+    "a=0": "zero standing cross-task authority",
+    "model": "lean 4.35.0 full-domain model",
+    "proof": "standard-axiom lean proof with zero sorry",
+    "native1": "freestanding c11 or zero-import wasm lowering",
+    "native2": "differential vector verification against lean",
+    "native3": "live production path wiring",
+    "retire": "remove displaced fallback and proxy paths",
+    "positive": "two-point scale-span measurement",
+    "witness": "fault-injection fail-closed check",
+    "cavity": "unified_cavity confinement verification",
+    "audit": "colony-strip-gate repository audit",
+    "ablate": "strip-softspace fail-closed ablation",
+    "lowercase": "lowercase surface lock check",
+    "language": "affirmative language gate check",
+    "intent": "dual-ledger idekontrakt continuity check",
+    "header": "sha-256 anti-drift prompt header",
+    "verify": "full makefile verification ledger",
+    "lock": "architecture-lock.json contract check",
+    "diff": "differential equivalence check",
+    "receipt": "signed verification receipt",
+    "stop": "halt and pose one discriminating question",
+}
+
+
+class IntentHeaderError(ValueError):
+    """fail-closed verification or encoding error."""
+
+
+def utc_now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def canonical_json_bytes(value: Any) -> bytes:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    if not path.is_file():
+        raise IntentHeaderError(f"rules file missing: {path}")
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def require_nonempty_text(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip() or "\x00" in value:
+        raise IntentHeaderError(f"invalid {label}: must be nonempty utf-8 text without nul bytes")
+    return value
+
+
+def require_sha256(value: Any, label: str) -> str:
+    if not isinstance(value, str) or len(value) != 64 or any(ch not in HEX_CHARS for ch in value):
+        raise IntentHeaderError(f"invalid {label}: expected 64 lowercase hex characters")
+    return value
+
+
+def compute_continuity_sha256(
+    original_intent_sha256: str,
+    discovered_sha256: str,
+    criteria_sha256: str,
+    rule_lock_sha256: str,
+    previous_continuity_sha256: str,
+) -> str:
+    payload = {
+        "criteria_sha256": criteria_sha256,
+        "discovered_sha256": discovered_sha256,
+        "original_intent_sha256": original_intent_sha256,
+        "previous_continuity_sha256": previous_continuity_sha256,
+        "rule_lock_sha256": rule_lock_sha256,
+    }
+    return hashlib.sha256(canonical_json_bytes(payload)).hexdigest()
+
+
+def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    fd, tmp_name = tempfile.mkstemp(prefix=".intent-header-", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(rendered)
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def load_contract(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        raise IntentHeaderError(f"contract file missing: {path}")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise IntentHeaderError(f"contract json unreadable: {exc}") from exc
+    if not isinstance(data, dict):
+        raise IntentHeaderError("contract root must be a json object")
+    return data
+
+
+def verify_contract_data(contract: dict[str, Any], rules_path: Path | None = None) -> dict[str, Any]:
+    if contract.get("schema") != SCHEMA_ID:
+        raise IntentHeaderError(f"contract schema mismatch: expected {SCHEMA_ID}")
+
+    original_intent = require_nonempty_text(contract.get("original_intent"), "original_intent")
+    criteria = require_nonempty_text(contract.get("criteria"), "criteria")
+    orig_sha = require_sha256(contract.get("original_intent_sha256"), "original_intent_sha256")
+    crit_sha = require_sha256(contract.get("criteria_sha256"), "criteria_sha256")
+    disc_sha = require_sha256(contract.get("discovered_sha256"), "discovered_sha256")
+    rule_sha = require_sha256(contract.get("rule_lock_sha256"), "rule_lock_sha256")
+    cont_sha = require_sha256(contract.get("continuity_sha256"), "continuity_sha256")
+    prev_sha = require_sha256(contract.get("previous_continuity_sha256"), "previous_continuity_sha256")
+
+    rule_bound = contract.get("rule_lock_bound")
+    if not isinstance(rule_bound, bool):
+        raise IntentHeaderError("rule_lock_bound must be boolean")
+    if not rule_bound and rule_sha != UNBOUND_RULE_LOCK_SHA256:
+        raise IntentHeaderError("rule_lock drift detected: unbound contract digest modified")
+    if rule_bound and rule_sha == UNBOUND_RULE_LOCK_SHA256:
+        raise IntentHeaderError("rule_lock drift detected: bound contract holds unbound sentinel")
+
+    if sha256_text(original_intent) != orig_sha:
+        raise IntentHeaderError("original_intent drift detected: digest mismatch")
+
+    if sha256_text(criteria) != crit_sha:
+        raise IntentHeaderError("criteria drift detected: digest mismatch")
+
+    refinements = contract.get("discovered_refinements")
+    if not isinstance(refinements, list):
+        raise IntentHeaderError("discovered_refinements must be a list")
+
+    for idx, entry in enumerate(refinements, 1):
+        if not isinstance(entry, dict) or set(entry.keys()) != {"step", "discovery"}:
+            raise IntentHeaderError(f"invalid refinement entry at index {idx}")
+        if entry["step"] != idx:
+            raise IntentHeaderError(f"refinement step sequence mismatch at index {idx}")
+        require_nonempty_text(entry["discovery"], f"discovered_refinements[{idx}].discovery")
+
+    expected_disc_sha = hashlib.sha256(canonical_json_bytes(refinements)).hexdigest()
+    if expected_disc_sha != disc_sha:
+        raise IntentHeaderError("discovered_refinements drift detected: digest mismatch")
+
+    step = contract.get("step")
+    if not isinstance(step, int) or isinstance(step, bool) or step != len(refinements):
+        raise IntentHeaderError("contract step count mismatch")
+
+    chain = contract.get("chain")
+    if not isinstance(chain, list) or len(chain) != len(refinements) + 1:
+        raise IntentHeaderError("continuity chain length mismatch")
+
+    expected_prev = GENESIS_SHA256
+    for idx, link in enumerate(chain):
+        if not isinstance(link, dict):
+            raise IntentHeaderError(f"continuity link {idx} must be a json object")
+        if link.get("step") != idx:
+            raise IntentHeaderError(f"continuity link {idx} step mismatch")
+        link_orig = require_sha256(link.get("original_intent_sha256"), f"chain[{idx}].original_intent_sha256")
+        link_disc = require_sha256(link.get("discovered_sha256"), f"chain[{idx}].discovered_sha256")
+        link_crit = require_sha256(link.get("criteria_sha256"), f"chain[{idx}].criteria_sha256")
+        link_rule = require_sha256(link.get("rule_lock_sha256"), f"chain[{idx}].rule_lock_sha256")
+        link_prev = require_sha256(link.get("previous_continuity_sha256"), f"chain[{idx}].previous_continuity_sha256")
+        link_cont = require_sha256(link.get("continuity_sha256"), f"chain[{idx}].continuity_sha256")
+
+        if link_orig != orig_sha:
+            raise IntentHeaderError(f"original_intent immutability violated at chain step {idx}")
+        if link_crit != crit_sha:
+            raise IntentHeaderError(f"criteria drift detected at chain step {idx}")
+        if link_rule != rule_sha:
+            raise IntentHeaderError(f"rule_lock drift detected at chain step {idx}")
+        if link_prev != expected_prev:
+            raise IntentHeaderError(f"continuity chain link broken at step {idx}")
+
+        prefix_disc_sha = hashlib.sha256(canonical_json_bytes(refinements[:idx])).hexdigest()
+        if link_disc != prefix_disc_sha:
+            raise IntentHeaderError(f"discovered ledger drift detected at chain step {idx}")
+
+        recomputed = compute_continuity_sha256(link_orig, link_disc, link_crit, link_rule, link_prev)
+        if link_cont != recomputed:
+            raise IntentHeaderError(f"continuity digest tamper detected at chain step {idx}")
+        expected_prev = link_cont
+
+    last_link = chain[-1]
+    if cont_sha != last_link["continuity_sha256"]:
+        raise IntentHeaderError("top-level continuity_sha256 mismatch with chain head")
+    if prev_sha != last_link["previous_continuity_sha256"]:
+        raise IntentHeaderError("top-level previous_continuity_sha256 mismatch with chain head")
+
+    live_rule_sha = rule_sha
+    if rules_path is not None:
+        live_rule_sha = sha256_file(rules_path)
+        if rule_bound and live_rule_sha != rule_sha:
+            raise IntentHeaderError("rule_lock drift detected: live rules digest mismatches bound contract")
+
+    return {
+        "schema": SCHEMA_ID,
+        "step": step,
+        "original_intent_sha256": orig_sha,
+        "discovered_sha256": disc_sha,
+        "criteria_sha256": crit_sha,
+        "rule_lock_sha256": live_rule_sha,
+        "continuity_sha256": cont_sha,
+        "rule_lock_bound": rule_bound,
+    }
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    original_intent = require_nonempty_text(args.intent, "intent")
+    criteria = require_nonempty_text(args.criteria, "criteria")
+    orig_sha = sha256_text(original_intent)
+    crit_sha = sha256_text(criteria)
+    refinements: list[dict[str, Any]] = []
+    disc_sha = hashlib.sha256(canonical_json_bytes(refinements)).hexdigest()
+
+    if args.rules is not None:
+        rule_sha = sha256_file(args.rules)
+        rule_bound = True
+    else:
+        rule_sha = UNBOUND_RULE_LOCK_SHA256
+        rule_bound = False
+
+    cont_sha = compute_continuity_sha256(orig_sha, disc_sha, crit_sha, rule_sha, GENESIS_SHA256)
+    now = utc_now()
+    contract: dict[str, Any] = {
+        "schema": SCHEMA_ID,
+        "created_utc": now,
+        "updated_utc": now,
+        "step": 0,
+        "original_intent": original_intent,
+        "original_intent_sha256": orig_sha,
+        "criteria": criteria,
+        "criteria_sha256": crit_sha,
+        "discovered_refinements": refinements,
+        "discovered_sha256": disc_sha,
+        "rule_lock_bound": rule_bound,
+        "rule_lock_sha256": rule_sha,
+        "previous_continuity_sha256": GENESIS_SHA256,
+        "continuity_sha256": cont_sha,
+        "chain": [
+            {
+                "step": 0,
+                "original_intent_sha256": orig_sha,
+                "discovered_sha256": disc_sha,
+                "criteria_sha256": crit_sha,
+                "rule_lock_sha256": rule_sha,
+                "previous_continuity_sha256": GENESIS_SHA256,
+                "continuity_sha256": cont_sha,
+            }
+        ],
+    }
+    atomic_write_json(args.out, contract)
+    if args.json:
+        print(json.dumps(contract, indent=2, ensure_ascii=False))
+    else:
+        print(
+            f"[colony-intent-header] init ok step=0 o={orig_sha[:12]} "
+            f"c={cont_sha[:12]} out={args.out}"
+        )
+    return 0
+
+
+def cmd_refine(args: argparse.Namespace) -> int:
+    contract = load_contract(args.contract)
+    verify_contract_data(contract, rules_path=args.rules)
+    discovery = require_nonempty_text(args.discovery, "discovery")
+
+    next_step = contract["step"] + 1
+    refinements = list(contract["discovered_refinements"])
+    refinements.append({"step": next_step, "discovery": discovery})
+    new_disc_sha = hashlib.sha256(canonical_json_bytes(refinements)).hexdigest()
+
+    prev_cont = contract["continuity_sha256"]
+    orig_sha = contract["original_intent_sha256"]
+    crit_sha = contract["criteria_sha256"]
+    rule_sha = contract["rule_lock_sha256"]
+    new_cont = compute_continuity_sha256(orig_sha, new_disc_sha, crit_sha, rule_sha, prev_cont)
+
+    contract["step"] = next_step
+    contract["updated_utc"] = utc_now()
+    contract["discovered_refinements"] = refinements
+    contract["discovered_sha256"] = new_disc_sha
+    contract["previous_continuity_sha256"] = prev_cont
+    contract["continuity_sha256"] = new_cont
+    contract["chain"].append(
+        {
+            "step": next_step,
+            "original_intent_sha256": orig_sha,
+            "discovered_sha256": new_disc_sha,
+            "criteria_sha256": crit_sha,
+            "rule_lock_sha256": rule_sha,
+            "previous_continuity_sha256": prev_cont,
+            "continuity_sha256": new_cont,
+        }
+    )
+    atomic_write_json(args.contract, contract)
+    if args.json:
+        print(json.dumps(contract, indent=2, ensure_ascii=False))
+    else:
+        print(
+            f"[colony-intent-header] refine ok step={next_step} o={orig_sha[:12]} "
+            f"c={new_cont[:12]} r={new_disc_sha[:12]}"
+        )
+    return 0
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    contract = load_contract(args.contract)
+    summary = verify_contract_data(contract, rules_path=args.rules)
+    if args.json:
+        print(json.dumps({"verified": True, **summary}, indent=2, ensure_ascii=False))
+    else:
+        print(
+            f"[colony-intent-header] verify pass step={summary['step']} "
+            f"o={summary['original_intent_sha256'][:12]} "
+            f"c={summary['continuity_sha256'][:12]} "
+            f"l={summary['rule_lock_sha256'][:12]}"
+        )
+    return 0
+
+
+def format_header_line(summary: dict[str, Any]) -> str:
+    return (
+        f"H // O:{summary['original_intent_sha256'][:12]} "
+        f"// C:{summary['continuity_sha256'][:12]} "
+        f"// R:{summary['discovered_sha256'][:12]} "
+        f"// L:{summary['rule_lock_sha256'][:12]}"
+    )
+
+
+def cmd_header(args: argparse.Namespace) -> int:
+    contract = load_contract(args.contract)
+    summary = verify_contract_data(contract, rules_path=args.rules)
+    print(format_header_line(summary))
+    return 0
+
+
+def load_lexicon(path: Path | None) -> dict[str, str]:
+    if path is None:
+        return dict(DEFAULT_LEXICON)
+    if not path.is_file():
+        raise IntentHeaderError(f"lexicon file missing: {path}")
+    out: dict[str, str] = {}
+    for idx, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "\t" not in line:
+            raise IntentHeaderError(f"lexicon line {idx} missing tab separator")
+        tok, meaning = line.split("\t", 1)
+        tok = tok.strip()
+        meaning = meaning.strip()
+        if not tok or not meaning:
+            raise IntentHeaderError(f"lexicon line {idx} has empty token or meaning")
+        out[tok] = meaning
+    if not out:
+        raise IntentHeaderError("lexicon file is empty")
+    return out
+
+
+def validate_tokens(tokens: list[str], lexicon: dict[str, str], section: str) -> list[str]:
+    if not tokens:
+        raise IntentHeaderError(f"t-line section {section} requires at least one closed-lexicon token")
+    cleaned: list[str] = []
+    for raw in tokens:
+        if "\n" in raw or "\r" in raw:
+            raise IntentHeaderError(f"t-line section {section} forbids newline characters")
+        for tok in raw.split():
+            if tok not in lexicon:
+                raise IntentHeaderError(f"unknown closed-lexicon token `{tok}` in section {section}")
+            cleaned.append(tok)
+    if not cleaned:
+        raise IntentHeaderError(f"t-line section {section} requires at least one closed-lexicon token")
+    return cleaned
+
+
+def cmd_pack_tline(args: argparse.Namespace) -> int:
+    lexicon = load_lexicon(args.lexicon)
+    round_in = list(args.round or []) + list(args.tokens or [])
+    mandate = validate_tokens(args.mandate, lexicon, "m")
+    known = validate_tokens(args.known, lexicon, "n")
+    round_toks = validate_tokens(round_in, lexicon, "r")
+    done_toks = validate_tokens(args.done, lexicon, "d")
+    next_toks = validate_tokens(args.next, lexicon, "next")
+    if "t" not in lexicon:
+        raise IntentHeaderError("closed lexicon missing root token `t`")
+    line = (
+        f"t // m:{' '.join(mandate)} // n:{' '.join(known)} // "
+        f"r:{' '.join(round_toks)} // d:{' '.join(done_toks)} // "
+        f"h:t // r:{' '.join(next_toks)}"
+    )
+    print(line)
+    return 0
+
+
+def parse_prefixed_section(part: str, prefix: str, lexicon: dict[str, str]) -> list[str]:
+    if not part.startswith(prefix):
+        raise IntentHeaderError(f"t-line section expected prefix `{prefix}` got `{part}`")
+    body = part[len(prefix):].strip()
+    if not body:
+        raise IntentHeaderError(f"t-line section `{prefix}` is empty")
+    return validate_tokens(body.split(), lexicon, prefix.rstrip(":"))
+
+
+def cmd_unpack_tline(args: argparse.Namespace) -> int:
+    lexicon = load_lexicon(args.lexicon)
+    line = args.line if args.line is not None else " ".join(args.text)
+    if not line or not line.strip():
+        raise IntentHeaderError("t-line input is empty")
+    if "\n" in line or "\r" in line:
+        raise IntentHeaderError("t-line must be a single line without newline characters")
+    parts = [p.strip() for p in line.split("//")]
+    if len(parts) != 7:
+        raise IntentHeaderError(f"t-line requires 7 `//`-delimited sections, got {len(parts)}")
+    if parts[0] != "t" or "t" not in lexicon:
+        raise IntentHeaderError("t-line must start with closed-lexicon root token `t`")
+    mandate = parse_prefixed_section(parts[1], "m:", lexicon)
+    known = parse_prefixed_section(parts[2], "n:", lexicon)
+    round_toks = parse_prefixed_section(parts[3], "r:", lexicon)
+    done_toks = parse_prefixed_section(parts[4], "d:", lexicon)
+    if parts[5] != "h:t":
+        raise IntentHeaderError(f"t-line handoff section expected `h:t`, got `{parts[5]}`")
+    next_toks = parse_prefixed_section(parts[6], "r:", lexicon)
+
+    decoded = {
+        "root": {"t": lexicon["t"]},
+        "mandate": [{tok: lexicon[tok]} for tok in mandate],
+        "known": [{tok: lexicon[tok]} for tok in known],
+        "round": [{tok: lexicon[tok]} for tok in round_toks],
+        "done": [{tok: lexicon[tok]} for tok in done_toks],
+        "handoff": "h:t",
+        "next": [{tok: lexicon[tok]} for tok in next_toks],
+    }
+    if args.json:
+        print(json.dumps(decoded, indent=2, ensure_ascii=False))
+    else:
+        for label, toks in (
+            ("m", mandate),
+            ("n", known),
+            ("r", round_toks),
+            ("d", done_toks),
+            ("next", next_toks),
+        ):
+            for tok in toks:
+                print(f"{label}:{tok}  {lexicon[tok]}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(
+        prog="colony-intent-header",
+        description="sha-256 dual-ledger idekontrakt and closed-lexicon single-line work-order cli",
+    )
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_init = sub.add_parser("init", help="initialize a sha-256 dual-ledger idekontrakt json")
+    p_init.add_argument("--intent", required=True, help="immutable original user intent text")
+    p_init.add_argument("--criteria", required=True, help="observable acceptance criteria text")
+    p_init.add_argument("--out", required=True, type=Path, help="output contract json path")
+    p_init.add_argument("--rules", type=Path, default=None, help="optional rule-lock file to pin at init")
+    p_init.add_argument("--json", action="store_true", help="emit full contract json to stdout")
+    p_init.set_defaults(func=cmd_init)
+
+    p_ref = sub.add_parser("refine", help="append a discovery while keeping original intent immutable")
+    p_ref.add_argument("--contract", required=True, type=Path, help="existing contract json path")
+    p_ref.add_argument("--discovery", required=True, help="co-discovered refinement text to append")
+    p_ref.add_argument("--rules", type=Path, default=None, help="optional live rule-lock file to re-verify")
+    p_ref.add_argument("--json", action="store_true", help="emit updated contract json to stdout")
+    p_ref.set_defaults(func=cmd_refine)
+
+    p_ver = sub.add_parser("verify", help="verify dual-ledger integrity and continuity chain fail-closed")
+    p_ver.add_argument("--contract", required=True, type=Path, help="contract json path to verify")
+    p_ver.add_argument("--rules", type=Path, default=None, help="optional live rule-lock file to check against pin")
+    p_ver.add_argument("--json", action="store_true", help="emit verification summary json")
+    p_ver.set_defaults(func=cmd_verify)
+
+    p_hdr = sub.add_parser("header", help="emit compact single-line sha-bit anti-drift prompt header")
+    p_hdr.add_argument("--contract", required=True, type=Path, help="verified contract json path")
+    p_hdr.add_argument("--rules", type=Path, default=None, help="rule-lock file path to pin in header")
+    p_hdr.set_defaults(func=cmd_header)
+
+    p_pack = sub.add_parser("pack-tline", help="pack closed-lexicon tokens into one work-order line")
+    p_pack.add_argument("--mandate", nargs="+", default=["ts", "y", "a=0"], help="mandate tokens")
+    p_pack.add_argument("--known", nargs="+", default=["lock", "intent"], help="already-known fact tokens")
+    p_pack.add_argument("--round", nargs="+", default=None, help="active round task tokens")
+    p_pack.add_argument("--done", nargs="+", default=["verify"], help="observable done-when tokens")
+    p_pack.add_argument("--next", nargs="+", default=["receipt"], help="next round tokens")
+    p_pack.add_argument("--lexicon", type=Path, default=None, help="optional custom tab-separated closed lexicon")
+    p_pack.add_argument("tokens", nargs="*", help="optional positional round task tokens")
+    p_pack.set_defaults(func=cmd_pack_tline)
+
+    p_unp = sub.add_parser("unpack-tline", help="validate and decode a closed-lexicon work-order line")
+    p_unp.add_argument("--line", default=None, help="packed single-line work order string")
+    p_unp.add_argument("--lexicon", type=Path, default=None, help="optional custom tab-separated closed lexicon")
+    p_unp.add_argument("--json", action="store_true", help="emit decoded structure as json")
+    p_unp.add_argument("text", nargs="*", help="packed single-line work order positional argument")
+    p_unp.set_defaults(func=cmd_unpack_tline)
+
+    return ap
+
+
+def main() -> int:
+    ap = build_parser()
+    args = ap.parse_args()
+    try:
+        return int(args.func(args))
+    except IntentHeaderError as exc:
+        sys.stderr.write(f"[colony-intent-header] rejected: {exc}\n")
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

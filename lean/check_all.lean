@@ -3,6 +3,7 @@ import algebra
 import reverse_uno
 import jolt_spec
 import cavity_core
+import intent_header
 import mining_spec
 import merlin_roofline
 import merlin_h3_native
@@ -12,7 +13,7 @@ import merlin_jolt
 /-!
 # check_all — master lean 4.35.0 verification ledger for `leanonme`
 
-imports all nine modules so a single `lean -DwarningAsError=true` pass verifies
+imports all eleven modules so a single `lean -DwarningAsError=true` pass verifies
 every theorem, refinement law, and standard-axiom footprint across the library.
 -/
 

@@ -28,7 +28,7 @@ python3 tools/colony-strip-gate cavity /path/to/your-repo
 python3 tools/colony-strip-gate lowercase /path/to/your-repo
 ```
 
-## lean 4.35.0 specification spine (`lean/`, `128` axiom-checked theorems)
+## lean 4.35.0 specification spine (`lean/`, `136` axiom-checked theorems)
 
 | module | verified scope |
 | :--- | :--- |
@@ -36,13 +36,14 @@ python3 tools/colony-strip-gate lowercase /path/to/your-repo
 | `lean/algebra.lean` | petabit bank bijection, pair partition, symplectic kick and nonlinear shear reversal, horizon-cap refutation, and equal-total insufficiency |
 | `lean/reverse_uno.lean` | full-domain refinement, observational faithfulness, zero-fallback strip-ablation soundness, involution bijectivity, and continuation soundness |
 | `lean/cavity_core.lean` | mandatory unified reversible particle-cavity carrier (`pass_h` + `pbit` + `liquidlight` + `softshell` on one committed generation) and anti-hijack theorems refuting list `.tail` undo, irreversible key-overwrite stores, and decoupled host dispatchers |
+| `lean/intent_header.lean` | dual-ledger `idekontrakt` preserving immutable `original_intent_hash`, fail-closed continuity and rule-lock drift rejection, `idekompassen` hypothesis-partition reduction, `selfdev-t` closed-lexicon single-line work-order validation, and `unified_cavity` confinement preservation |
 | `lean/jolt_spec.lean` | full-width checkpoint domain, 16-byte pass-h `{1,1,1,1}` single-xor involution, bounded cavity scale invariance, inline `n3a` bijection, trigonometric plus sparse `n2` reconstruction, `imp-9` single-bit tamper rejection, and offline unseen-prompt closure |
 | `lean/mining_spec.lean` | authentic `sha256d(header) <= target(bits)` consensus soundness, zero-erasure reversible search, and refutation of decoupled proxy selectors |
 | `lean/merlin_roofline.lean` | `n2` xor rollback, `n3b` reversible coupling bijection, `imp-2` 4-round feistel seal, `hwm1-sl2` determinant-1 shear rewind, honesty ledger conservation, `n6` prefix-kv exact reuse and collision soundness, `v2_dense_88b` pack/unpack bijection, `n2` batched sgmv additivity, and `u51` symmetric dithered rounding |
 | `lean/merlin_h3_native.lean` | structural abi bounds, reversible `ycocg-r` mod-256 lifting roundtrip, and `rotl32` invertibility |
 | `lean/merlin_h3_stack.lean` | `n5` involutory xor rollback, `hwm1-sl2` unit determinant, and `n3a` bounds |
 | `lean/merlin_jolt.lean` | 40 pure-softspace cavity, prefix-xor jump, blackboard l1d budget, reed-solomon mds, and reversible lifting theorems |
-| `lean/check_all.lean` | master ledger importing all ten modules under one `-DwarningAsError=true` kernel check |
+| `lean/check_all.lean` | master ledger importing all eleven modules under one `-DwarningAsError=true` kernel check |
 
 ## mechanical gates (`tools/` and `locks/`)
 
@@ -55,6 +56,7 @@ python3 tools/colony-strip-gate lowercase /path/to/your-repo
 - **s6 lowercase surface lock (`tools/colony-strip-gate lowercase`):** enforces lowercase filenames, markdown prose, headings, descriptions, and captions.
 - **s7 reversible particle-cavity confinement (`tools/colony-strip-gate cavity`):** requires models to bind directly to `leanonme.cavity_core` (`unified_cavity` and `cavity_transition`) and rejects generic `list` continuations, `.tail` undo, irreversible overwrite stores, and toy c stubs.
 - **s8 affirmative language lock (`tools/colony-strip-gate language`):** rejects self-sabotaging disclaimers, claim retractions, `limits of revision` / `honest limits` hedging blocks, artificial `4k` ceilings, and stale repo urls across every public surface.
+- **sha-256 anti-drift intent header (`tools/colony-intent-header`, `tools/colony-boundary-hook`):** pins immutable `original_intent_sha256`, chained `continuity_sha256`, discovered refinement digest, and live `architecture-lock.json` / `cavity_core.lean` digests in every turn (`H // O:<sha12> // C:<sha12> // R:<sha12> // L:<sha12>`), and validates closed-lexicon single-line `t-line` work orders fail-closed.
 - **git server hook (`tools/git-pre-receive`):** install in any bare git repository `hooks/pre-receive.d/` to reject pushes violating `architecture-lock.json`.
 
 ## building your own native soft(er)space project

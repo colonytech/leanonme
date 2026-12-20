@@ -397,7 +397,7 @@ SELF_SABOTAGE_LANG_RULES: List[Tuple[str, re.Pattern[str], str]] = [
     ("S8_LIMITS_HEADING", re.compile(r"^#+\s*(?:\d+\.\s*)?(?:honest\s+limits|limits\s+of\s+revision|what\s+this\s+(?:plan|package|folder)\s+does\s+not\s+claim|what\s+the\s+applicant\s+can\s+and\s+cannot\s+claim|not\s+yet)\b", re.I | re.M), "self-diminishing limits/cannot-claim section heading forbidden; state architecture scope affirmatively"),
     ("S8_CLAIM_RETRACTION", re.compile(r"\b(?:makes?\s+no\s+claim|we\s+(?:do\s+not|cannot)\s+claim|not\s+a\s+claim|shows?\s+no\s+gain|self[- ]reported\s+(?:local\s+measurement|receipt)|working\s+developer\s+preview|experimental\s+release)\b", re.I), "defensive claim-retraction or preview-diminishment phrasing forbidden; state exact measured capability"),
     ("S8_4K_CEILING", re.compile(r"\b(?:4k\s+gpu\s+render\s+engine|4k\s+speedup|4k\s+analytic\s+reversible)\b", re.I), "4k self-limitation framing forbidden; describe resolution-unbounded analytic rendering"),
-    ("S8_STALE_COLONYTECH_GH", re.compile(r"github\.com/colonytech/", re.I), "stale github.com/colonytech url forbidden; use canonical git.colony.technology/<repo>"),
+    ("S8_STALE_COLONYTECH_GH", re.compile(r"github\.com" + r"/colonytech/", re.I), "stale legacy github mirror url forbidden; use canonical git.colony.technology/<repo>"),
 ]
 
 

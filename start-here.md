@@ -13,7 +13,7 @@ every theorem fixes the full unbounded input domain (`nat` and `int`), observati
 
 ## step 1 — adopt the lock in your repository
 
-copy `locks/generic.json` to `architecture-lock.json` at the root of your project and copy `lean/{policy,algebra,reverse_uno,jolt_spec,cavity_core}.lean` into `proofs/lean/`.
+copy `locks/generic.json` to `architecture-lock.json` at the root of your project and copy `lean/{policy,algebra,reverse_uno,jolt_spec,cavity_core,intent_header}.lean` into `proofs/lean/`.
 
 ```sh
 python3 tools/colony-strip-gate audit /path/to/your-repo
@@ -34,6 +34,18 @@ bind your lean model to `leanonme.cavity_core.unified_cavity` and `leanonme.cavi
 5. `positive`: measure across at least a `100x` scale span and verify flat resident arena scaling (`<= 1.0000x`).
 6. `witness`: inject the predicted fault into a disposable copy, verify exact rejection, remove the fault, and confirm a clean rerun.
 
-## step 4 — keep every surface lowercase
+## step 4 — pin intent continuity and keep every surface lowercase
+
+initialize a sha-256 dual-ledger `idekontrakt`, append refinements while keeping original intent immutable, verify fail-closed continuity, emit the single-line anti-drift header, and validate closed-lexicon `t-line` work orders with `tools/colony-intent-header`:
+
+```sh
+python3 tools/colony-intent-header init --intent "build reversible kernel" --criteria "make verify passes" --rules architecture-lock.json --out intent.json
+python3 tools/colony-intent-header refine --contract intent.json --discovery "bind transition to unified_cavity"
+python3 tools/colony-intent-header verify --contract intent.json --rules architecture-lock.json
+python3 tools/colony-intent-header header --contract intent.json --rules architecture-lock.json
+python3 tools/colony-intent-header pack-tline --round model proof --done verify --next native1
+```
+
+set `COLONY_INTENT_CONTRACT=intent.json` so `tools/colony-boundary-hook` injects live `rule_lock_sha256`, `cavity_core_sha256`, `original_intent_sha256`, and `continuity_sha256` digests at the top of every prompt turn.
 
 all filenames, headings, prose, commit messages, captions, and published surfaces stay strictly lowercase.
