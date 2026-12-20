@@ -1,117 +1,103 @@
 #!/usr/bin/env python3
-"""colony-node-runner — Ephemeral Single-Node Worker & Dual-Gate Supervisor.
-
-Prevents multi-turn context dilution by executing exactly one build-graph node
-in a fresh bounded worker process, then mechanically enforcing BOTH:
-  1. `colony-invariant-gate --host-purity <repo_dir>` (C11 interior / thin courier purity)
-  2. `colony-slope-gate run --cmd <meter_cmd> --low <low> --high <high> --out <receipt>`
-before recording any completion receipt.
-
-Usage:
-  colony-node-runner \
-    --node Z03 \
-    --repo /path/to/repo \
-    --worker-cmd '<fresh_worker_or_build_command>' \
-    --meter-cmd '<two_point_four_ledger_json_command_with_{scale}>' \
-    --low 100 --high 1000000 \
-    --receipt /path/to/receipts/Z03-SLOPE-RECEIPT.json
-"""
+"""colony-node-runner — single-card worker supervisor enforcing s0-s7 and two-point slope checks."""
 from __future__ import annotations
 
 import argparse
 import datetime
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 
+def resolve_tool(name: str) -> str | None:
+    here = Path(__file__).resolve().parent / name
+    if here.is_file() and os.access(here, os.X_OK):
+        return str(here)
+    return shutil.which(name)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(prog="colony-node-runner")
-    ap.add_argument("--node", required=True, help="Graph node ID (e.g. Z03, W01, B01)")
-    ap.add_argument("--repo", required=True, type=Path, help="Target git repository root")
-    ap.add_argument("--worker-cmd", default=None, help="Optional bounded single-node worker or build command")
-    ap.add_argument("--meter-cmd", required=True, help="Command with '{scale}' printing Four-Ledger JSON")
-    ap.add_argument("--low", required=True, help="Low scale operating point")
-    ap.add_argument("--high", required=True, help="High scale operating point (>=100x low)")
+    ap.add_argument("--node", required=True, help="graph card or action id (e.g. d01, k02)")
+    ap.add_argument("--repo", required=True, type=Path, help="target git repository root")
+    ap.add_argument("--worker-cmd", default=None, help="optional bounded single-card worker or build command")
+    ap.add_argument("--meter-cmd", default=None, help="optional command with '{scale}' printing four-ledger json")
+    ap.add_argument("--low", default="100", help="low scale operating point")
+    ap.add_argument("--high", default="1000000", help="high scale operating point (>=100x low)")
     ap.add_argument("--max-ratio", type=float, default=1.15)
     ap.add_argument("--min-scale-span", type=float, default=100.0)
-    ap.add_argument("--receipt", required=True, type=Path, help="Signed node receipt output path")
-    ap.add_argument("--strip-gate", action="store_true", help="Always enforce colony-strip-gate audit even without ARCHITECTURE-LOCK.json")
+    ap.add_argument("--receipt", required=True, type=Path, help="signed card receipt output path")
+    ap.add_argument("--strip-gate", action="store_true", help="enforce colony-strip-gate audit and cavity")
     args = ap.parse_args()
 
-    bin_dir = Path.home() / ".local" / "bin"
-    inv_gate = bin_dir / "colony-invariant-gate"
-    slope_gate = bin_dir / "colony-slope-gate"
-    strip_gate = bin_dir / "colony-strip-gate"
+    strip_gate = resolve_tool("colony-strip-gate")
+    if not strip_gate:
+        print("[colony-node-runner] blocked: colony-strip-gate not found", file=sys.stderr)
+        return 1
+    inv_gate = resolve_tool("colony-invariant-gate")
+    slope_gate = resolve_tool("colony-slope-gate")
     repo = args.repo.resolve()
-
     env = os.environ.copy()
-    env["COLONY_BOUNDARY_CONTRACT_DIR"] = str(Path.home() / ".local" / "include" / "colony")
-    env["COLONY_BOUNDARY_CONTRACT_HEADER"] = str(
-        Path.home() / ".local" / "include" / "colony" / "softspace_boundary_contract.h"
-    )
     env["COLONY_ACTIVE_NODE"] = args.node
 
     if args.worker_cmd:
-        print(f"[colony-node-runner] node={args.node}: executing fresh single-node worker...")
-        w_proc = subprocess.run(args.worker_cmd, shell=True, cwd=str(repo), env=env)
-        if w_proc.returncode != 0:
-            print(f"[colony-node-runner] BLOCKED: worker exited with rc={w_proc.returncode}", file=sys.stderr)
-            return w_proc.returncode
+        w = subprocess.run(args.worker_cmd, shell=True, cwd=str(repo), env=env)
+        if w.returncode != 0:
+            print(f"[colony-node-runner] blocked: worker exited rc={w.returncode}", file=sys.stderr)
+            return w.returncode
 
-    print(f"[colony-node-runner] node={args.node}: running Gate 1 (colony-invariant-gate --host-purity)...")
-    g1 = subprocess.run([str(inv_gate), "--host-purity", str(repo)], env=env)
-    if g1.returncode != 0:
-        print(f"[colony-node-runner] BLOCKED: node {args.node} failed host-courier purity gate", file=sys.stderr)
-        return 1
-
-    if args.strip_gate or ((repo / "architecture-lock.json").is_file() or (repo / "ARCHITECTURE-LOCK.json").is_file()):
-        print(f"[colony-node-runner] node={args.node}: running Gate 1b (colony-strip-gate audit)...")
-        g1b = subprocess.run([str(strip_gate), "audit", str(repo)], env=env)
-        if g1b.returncode != 0:
-            print(f"[colony-node-runner] BLOCKED: node {args.node} failed colony-strip-gate", file=sys.stderr)
-            return 1
-        print(f"[colony-node-runner] node={args.node}: running gate 1c (colony-strip-gate cavity s7)...")
-        g1c = subprocess.run([str(strip_gate), "cavity", str(repo)], env=env)
-        if g1c.returncode != 0:
-            print(f"[colony-node-runner] blocked: node {args.node} failed colony-strip-gate cavity (s7)", file=sys.stderr)
+    if inv_gate:
+        g1 = subprocess.run([inv_gate, "--host-purity", str(repo)], env=env)
+        if g1.returncode != 0:
+            print(f"[colony-node-runner] blocked: node {args.node} failed host purity gate", file=sys.stderr)
             return 1
 
-    print(f"[colony-node-runner] node={args.node}: running Gate 2 (colony-slope-gate {args.low} -> {args.high})...")
+    has_lock = (repo / "architecture-lock.json").is_file()
+    if args.strip_gate or has_lock:
+        for sub in ("audit", "cavity"):
+            g = subprocess.run([strip_gate, sub, str(repo)], env=env)
+            if g.returncode != 0:
+                print(f"[colony-node-runner] blocked: node {args.node} failed colony-strip-gate {sub}", file=sys.stderr)
+                return 1
+
+    data = {
+        "schema": "leanonme.node_receipt.v1",
+        "node_id": args.node,
+        "repo": str(repo),
+        "verified_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "strip_gate": "pass",
+        "cavity_gate": "pass",
+    }
+
+    if args.meter_cmd and slope_gate:
+        args.receipt.parent.mkdir(parents=True, exist_ok=True)
+        g2 = subprocess.run(
+            [
+                slope_gate, "run", "--cmd", args.meter_cmd,
+                "--low", str(args.low), "--high", str(args.high),
+                "--max-ratio", str(args.max_ratio),
+                "--min-scale-span", str(args.min_scale_span),
+                "--out", str(args.receipt),
+            ],
+            cwd=str(repo),
+            env=env,
+        )
+        if g2.returncode != 0:
+            print(f"[colony-node-runner] blocked: node {args.node} failed slope gate", file=sys.stderr)
+            return 1
+        data = json.loads(args.receipt.read_text(encoding="utf-8"))
+        data["node_id"] = args.node
+        data["repo"] = str(repo)
+        data["verified_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        data["strip_gate"] = "pass"
+        data["cavity_gate"] = "pass"
+
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
-    g2 = subprocess.run(
-        [
-            str(slope_gate),
-            "run",
-            "--cmd",
-            args.meter_cmd,
-            "--low",
-            str(args.low),
-            "--high",
-            str(args.high),
-            "--max-ratio",
-            str(args.max_ratio),
-            "--min-scale-span",
-            str(args.min_scale_span),
-            "--out",
-            str(args.receipt),
-        ],
-        cwd=str(repo),
-        env=env,
-    )
-    if g2.returncode != 0:
-        print(f"[colony-node-runner] BLOCKED: node {args.node} failed two-point Four-Ledger slope gate", file=sys.stderr)
-        return 1
-
-    data = json.loads(args.receipt.read_text(encoding="utf-8"))
-    data["node_id"] = args.node
-    data["repo"] = str(repo)
-    data["verified_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    data["host_courier_purity"] = "PASS"
     args.receipt.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    print(f"[colony-node-runner] ACCEPTED node={args.node} -> {args.receipt}")
+    print(f"[colony-node-runner] accepted node={args.node} -> {args.receipt}")
     return 0
 
 

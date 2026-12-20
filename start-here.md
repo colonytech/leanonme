@@ -1,31 +1,39 @@
-# start here — lean-first reverse-uno bootstrap
+# start here — lean-first native soft(er)space guide
 
-mathematics is the sole source of truth across every colony and aquarius repository. execute steps 0 through 3 before editing any file.
+anyone building on `softspace`, `softerspace`, `pbit`, `liquidlight`, `softshell`, `highwayman`, or `jolt` starts from the mathematics. follow steps 0 through 4 in order.
 
-## step 0 — compile the lean 4.35.0 specification spine
+## step 0 — install lean 4.35.0 and verify the spine
 
 ```sh
+elan toolchain install leanprover/lean4:v4.35.0
 make verify
 ```
 
-every theorem fixes the full input domain, observational faithfulness, exact involution, strip-ablation soundness, and authentic target predicate before a single line of `c11`, `metal`, `cuda`, `wasm32-simd128`, or host code is written.
+every theorem fixes the full unbounded input domain (`nat` and `int`), observational faithfulness, exact involution, cavity confinement, and strip-ablation soundness before a single line of `c11`, `metal`, `cuda`, `wasm32-simd128`, or host code is written.
 
-## step 1 — audit your target repository
+## step 1 — adopt the lock in your repository
+
+copy `locks/generic.json` to `architecture-lock.json` at the root of your project and copy `lean/{policy,algebra,reverse_uno,jolt_spec,cavity_core}.lean` into `proofs/lean/`.
 
 ```sh
-python3 tools/colony-strip-gate audit /path/to/target-repo
-python3 tools/colony-strip-gate lowercase /path/to/target-repo
+python3 tools/colony-strip-gate audit /path/to/your-repo
+python3 tools/colony-strip-gate cavity /path/to/your-repo
+python3 tools/colony-strip-gate lowercase /path/to/your-repo
 ```
 
-## step 2 — execute one 8-phase card at a time
+## step 2 — build strictly inside the reversible particle cavity
 
-1. `model`: write the executable lean reference and candidate over the full unbounded domain (`nat` and `int`, never a compiler width or cap).
-2. `proof`: check the refinement, contraction, reversibility, and axiom footprint on `lean 4.35.0` under `-DwarningAsError=true`.
-3. `native1`, `native2`, `native3`: lower the checked operations into freestanding `c11`, `metal`, `cuda`, or `0`-import `wasm32-simd128`, checking differential vectors against lean at every stage.
-4. `retire`: delete every displaced conventional path, fallback flag, proxy table, and host buffer from all shipping entries including error paths.
-5. `positive`: collect raw independent measurements across at least a `100x` scale span with `colony-slope-gate`.
-6. `witness`: inject the predicted fault into a disposable copy, verify exact rejection, remove the fault, and verify a clean rerun before accepting.
+bind your lean model to `leanonme.cavity_core.unified_cavity` and `leanonme.cavity_core.cavity_transition`. generic `list`-based continuations, destructive `.tail` undo, irreversible key-overwrite stores, and standalone host dispatchers violate theorems `c1` through `c3` and fail `colony-strip-gate cavity`.
 
-## step 3 — keep every surface strictly lowercase
+## step 3 — execute one 8-phase card at a time
+
+1. `model`: write the executable lean model over the full unbounded domain (`nat` and `int`, never a compiler width or artificial cap).
+2. `proof`: prove refinement, contraction, reversibility, and standard-axiom closure on `lean 4.35.0` under `-DwarningAsError=true`.
+3. `native1`, `native2`, `native3`: lower the checked operations into freestanding `c11`, `metal`, `cuda`, or `0`-import `wasm32-simd128` and verify differential vectors against lean.
+4. `retire`: remove every displaced conventional solver, fallback switch, proxy table, and host buffer from every shipping entrypoint.
+5. `positive`: measure across at least a `100x` scale span and verify flat resident arena scaling (`<= 1.0000x`).
+6. `witness`: inject the predicted fault into a disposable copy, verify exact rejection, remove the fault, and confirm a clean rerun.
+
+## step 4 — keep every surface lowercase
 
 all filenames, headings, prose, commit messages, captions, and published surfaces stay strictly lowercase.

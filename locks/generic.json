@@ -1,26 +1,44 @@
 {
   "schema": "colony.architecture_lock.v1",
-  "repo": "colonytech/template",
+  "repo": "your-org/your-softspace-project",
+  "enforce_lowercase": true,
+  "enforce_cavity_confinement": true,
   "lean_spec": {
     "require_lean_first": true,
     "toolchain": "leanprover/lean4:v4.35.0",
-    "root": "lean",
+    "root": "proofs/lean",
     "required_files": [
+      "policy.lean",
+      "algebra.lean",
       "reverse_uno.lean",
-      "execution_order.lean"
+      "jolt_spec.lean",
+      "cavity_core.lean"
     ],
     "required_theorems": [
+      "native_needs_lean",
+      "retire_needs_native",
+      "preserves_distinction",
+      "future_separates",
       "capped_impl_violates_full_domain",
       "host_only_renderer_violates_faithfulness",
       "fallback_runtime_violates_strip_ablation",
-      "involution_bijective",
-      "collapsing_distinguishable_states_violates_continuation",
-      "native_requires_lean_first"
+      "coupled_cavity_transition",
+      "list_tail_undo_not_injective",
+      "overwrite_store_not_injective",
+      "decoupled_generation_breaks_confinement"
     ],
     "allowed_axioms": [
       "propext",
       "Classical.choice",
       "Quot.sound"
     ]
-  }
+  },
+  "min_zero_import_wasm": 1,
+  "mandatory_native_symbols": [],
+  "forbidden_patterns": [
+    "\\bforce(?:Js)?Fallback\\b",
+    "\\bMath\\.min\\s*\\(\\s*100_?000n?\\b",
+    "\\bnew\\s+(?:CompressionStream|DecompressionStream)\\s*\\(",
+    "\\bindexedDB\\.open\\b"
+  ]
 }

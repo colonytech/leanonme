@@ -155,12 +155,12 @@ ALLOWED_STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
 
 def find_lean_binary() -> str | None:
+    import shutil
     candidates = [
+        os.environ.get("LEAN_BIN", ""),
         os.environ.get("COLONY_LEAN_BIN", ""),
-        "/private/tmp/lean-4.35.0/bin/lean",
-        "/Volumes/colonytech/Working/Toolchains/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean",
-        "/private/tmp/aquarius-design.qi5ceKhh/lean-4.35.0-darwin_aarch64/bin/lean",
-        "/opt/homebrew/bin/lean",
+        str(Path.home() / ".elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"),
+        shutil.which("lean") or "",
     ]
     for c in candidates:
         if c and Path(c).is_file() and os.access(c, os.X_OK):

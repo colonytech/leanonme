@@ -27,17 +27,20 @@ ORDER = [
 
 
 def find_lean() -> Path:
-    for c in (
+    candidates = [
+        os.environ.get("LEAN_BIN", ""),
         os.environ.get("COLONY_LEAN_BIN", ""),
-        "/private/tmp/lean-4.35.0/bin/lean",
-        "/Volumes/colonytech/Working/Toolchains/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean",
+        str(Path.home() / ".elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"),
         shutil.which("lean") or "",
-    ):
+    ]
+    for c in candidates:
         if c and Path(c).is_file() and os.access(c, os.X_OK):
             p = subprocess.run([c, "--version"], capture_output=True, text=True)
             if p.returncode == 0 and "Lean" in p.stdout:
                 return Path(c)
-    raise SystemExit("error: lean 4.35.0 binary not found; set COLONY_LEAN_BIN or install leanprover/lean4:v4.35.0")
+    raise SystemExit(
+        "error: lean 4.35.0 binary not found; install leanprover/lean4:v4.35.0 via elan or set LEAN_BIN"
+    )
 
 
 def main() -> int:

@@ -8,7 +8,8 @@
     "root": "proofs/lean",
     "required_files": [
       "reverse_uno.lean",
-      "jolt_spec.lean"
+      "jolt_spec.lean",
+      "cavity_core.lean"
     ],
     "required_theorems": [
       "capped_impl_violates_full_domain",
@@ -47,7 +48,9 @@
     "\\bbrew\\s+install\\s+llama\\.cpp\\b"
   ],
   "storage_policy": {
-    "weights_root": "/volumes/colonytech/working/models",
-    "internal_ssd_staging_bytes": 0
-  }
+    "weights_root_env": "JOLT_MODELS_DIR",
+    "default_weights_root": "./models",
+    "internal_staging_bytes": 0
+  },
+  "enforce_cavity_confinement": true
 }

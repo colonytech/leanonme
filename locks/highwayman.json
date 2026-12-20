@@ -1,0 +1,54 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/highwayman",
+  "enforce_lowercase": true,
+  "enforce_cavity_confinement": true,
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "proofs/lean",
+    "required_files": [
+      "reverse_uno.lean",
+      "jolt_spec.lean",
+      "cavity_core.lean",
+      "highwayman_spec.lean"
+    ],
+    "required_theorems": [
+      "daat20_frame_bytes",
+      "hwm1_sl2_frame_bytes",
+      "hwm1_oracle160_frame_bytes",
+      "ssz2_frame_bytes",
+      "sl2_det_conserved",
+      "sl2_rewind_exact",
+      "tn2_delta_involution",
+      "rs_16_12_5_erasure_bound",
+      "list_tail_undo_not_injective",
+      "decoupled_generation_breaks_confinement"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "min_zero_import_wasm": 1,
+  "mandatory_native_symbols": [
+    "hwm_daat20_seal",
+    "hwm_daat20_verify",
+    "hwm_sl2_seal",
+    "hwm_sl2_verify",
+    "hwm_sl2_rewind",
+    "hwm_oracle160_seal",
+    "hwm_oracle160_verify",
+    "hwm_ssz2_seal",
+    "hwm_ssz2_verify",
+    "hwm_tn2_pack",
+    "hwm_tn2_unpack",
+    "hwm_rs_encode16",
+    "hwm_rs_heal16"
+  ],
+  "forbidden_patterns": [
+    "\\bforce(?:Js)?Fallback\\b",
+    "\\bnew\\s+(?:CompressionStream|DecompressionStream)\\s*\\("
+  ]
+}
