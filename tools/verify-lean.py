@@ -19,6 +19,7 @@ ORDER = [
     "cavity_core",
     "kinetic_school",
     "recursive_prime_rewind",
+    "untraining",
     "intent_header",
     "mining_spec",
     "merlin_roofline",

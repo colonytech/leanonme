@@ -21,7 +21,8 @@
       "cavity_core.lean",
       "intent_header.lean",
       "kinetic_school.lean",
-      "recursive_prime_rewind.lean"
+      "recursive_prime_rewind.lean",
+      "untraining.lean"
     ],
     "required_theorems": [
       "native_needs_lean",
@@ -55,7 +56,13 @@
       "prime_step_left_inv",
       "recursive_prime_rewind_exact",
       "nested_branch_distinct_pbit_banks",
-      "prime_branch_preserves_confinement"
+      "prime_branch_preserves_confinement",
+      "peel_preserves_trig_phase_carrier",
+      "peel_reattach_exact",
+      "untraining_mass_conservation",
+      "full_peel_pure_trig_extrapolation",
+      "peel_schedule_exact_rewind",
+      "untraining_preserves_cavity_confinement"
     ],
     "allowed_axioms": [
       "propext",
