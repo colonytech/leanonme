@@ -18,7 +18,8 @@
       "recursive_prime_rewind.lean",
       "untraining.lean",
       "acoustic_language.lean",
-      "manifold_4d_swirl.lean"
+      "manifold_4d_swirl.lean",
+      "cyonic_4d_swirl.lean"
     ],
     "required_theorems": [
       "native_needs_lean",
@@ -64,7 +65,11 @@
       "swirl_4d_trajectory_conserves_phase",
       "swirl_4d_trajectory_exact_rewind",
       "swirl_4d_preserves_confinement",
-      "swirl_4d_constant_237600_slab"
+      "swirl_4d_constant_237600_slab",
+      "swirl_4d_conserves_momentum",
+      "swirl_4d_step_bijection",
+      "swirl_4d_trajectory_rewind_exact",
+      "swirl_4d_disjoint_banks_constant_slab"
     ],
     "allowed_axioms": [
       "propext",

@@ -28,7 +28,7 @@ python3 tools/colony-strip-gate cavity /path/to/your-repo
 python3 tools/colony-strip-gate lowercase /path/to/your-repo
 ```
 
-## lean 4.35.0 specification spine (`lean/`, `173` axiom-checked theorems)
+## lean 4.35.0 specification spine (`lean/`, `178` axiom-checked theorems)
 
 | module | verified scope |
 | :--- | :--- |
@@ -48,6 +48,7 @@ python3 tools/colony-strip-gate lowercase /path/to/your-repo
 | `lean/untraining.lean` | reversible `n2` delta peeling, trigonometric phase-carrier preservation, exact residual reattachment, and confined multi-step un-training titration schedules |
 | `lean/acoustic_language.lean` | native four-band `z_m` formant-cavity language, consonant boundary peeling, `grp1` acoustic wave plates, and reversible zero-token harmonic dialogue |
 | `lean/manifold_4d_swirl.lean` | reversible 6-plane 4d cyonic cymatic swirl coupling galactic clusters, deepseek warm-fold layers, acoustic formants, and kimi-nvidia audio tandem inside `237,600` b `pbit` |
+| `lean/cyonic_4d_swirl.lean` | 4d manifold warm-folding and galactic cluster cymatic swirl over `(x_layer, y_galaxy, z_formant, w_phase)` with exact 4d momentum conservation and two-sided rewind |
 | `lean/check_all.lean` | master ledger importing all eleven modules under one `-DwarningAsError=true` kernel check |
 
 ## mechanical gates (`tools/` and `locks/`)

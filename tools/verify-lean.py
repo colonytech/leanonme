@@ -21,6 +21,7 @@ ORDER = [
     "recursive_prime_rewind",
     "untraining",
     "acoustic_language",
+    "cyonic_4d_swirl",
     "manifold_4d_swirl",
     "intent_header",
     "mining_spec",

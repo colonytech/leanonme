@@ -7,6 +7,7 @@ import kinetic_school
 import recursive_prime_rewind
 import untraining
 import acoustic_language
+import cyonic_4d_swirl
 import manifold_4d_swirl
 import intent_header
 import mining_spec
