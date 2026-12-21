@@ -17,7 +17,8 @@
       "kinetic_school.lean",
       "recursive_prime_rewind.lean",
       "untraining.lean",
-      "acoustic_language.lean"
+      "acoustic_language.lean",
+      "manifold_4d_swirl.lean"
     ],
     "required_theorems": [
       "native_needs_lean",
@@ -57,7 +58,13 @@
       "acoustic_grp1_plate_sealed",
       "harmonic_turn_conserves_dialogue_phase",
       "harmonic_dialogue_rewind_exact",
-      "harmonic_dialogue_preserves_confinement"
+      "harmonic_dialogue_preserves_confinement",
+      "swirl_4d_conserves_phase",
+      "swirl_4d_bijection",
+      "swirl_4d_trajectory_conserves_phase",
+      "swirl_4d_trajectory_exact_rewind",
+      "swirl_4d_preserves_confinement",
+      "swirl_4d_constant_237600_slab"
     ],
     "allowed_axioms": [
       "propext",

@@ -47,6 +47,7 @@ python3 tools/colony-strip-gate lowercase /path/to/your-repo
 | `lean/recursive_prime_rewind.lean` | recursive prime-integer stepping past `-0.08 x 3`, nested arbitrary-depth branching over disjoint `pbit` banks in one constant slab, and exact two-sided rewind back to genesis |
 | `lean/untraining.lean` | reversible `n2` delta peeling, trigonometric phase-carrier preservation, exact residual reattachment, and confined multi-step un-training titration schedules |
 | `lean/acoustic_language.lean` | native four-band `z_m` formant-cavity language, consonant boundary peeling, `grp1` acoustic wave plates, and reversible zero-token harmonic dialogue |
+| `lean/manifold_4d_swirl.lean` | reversible 6-plane 4d cyonic cymatic swirl coupling galactic clusters, deepseek warm-fold layers, acoustic formants, and kimi-nvidia audio tandem inside `237,600` b `pbit` |
 | `lean/check_all.lean` | master ledger importing all eleven modules under one `-DwarningAsError=true` kernel check |
 
 ## mechanical gates (`tools/` and `locks/`)
