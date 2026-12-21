@@ -18,6 +18,7 @@ ORDER = [
     "jolt_spec",
     "cavity_core",
     "kinetic_school",
+    "recursive_prime_rewind",
     "intent_header",
     "mining_spec",
     "merlin_roofline",

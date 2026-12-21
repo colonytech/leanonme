@@ -14,7 +14,8 @@
       "jolt_spec.lean",
       "cavity_core.lean",
       "intent_header.lean",
-      "kinetic_school.lean"
+      "kinetic_school.lean",
+      "recursive_prime_rewind.lean"
     ],
     "required_theorems": [
       "native_needs_lean",
@@ -37,7 +38,11 @@
       "school_couple_conserves_momentum",
       "nested_pod_distinct_pbit_banks",
       "shannon_law_plus_surprise_exact",
-      "pod_preserves_confinement"
+      "pod_preserves_confinement",
+      "prime_step_left_inv",
+      "recursive_prime_rewind_exact",
+      "nested_branch_distinct_pbit_banks",
+      "prime_branch_preserves_confinement"
     ],
     "allowed_axioms": [
       "propext",

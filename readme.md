@@ -28,7 +28,7 @@ python3 tools/colony-strip-gate cavity /path/to/your-repo
 python3 tools/colony-strip-gate lowercase /path/to/your-repo
 ```
 
-## lean 4.35.0 specification spine (`lean/`, `146` axiom-checked theorems)
+## lean 4.35.0 specification spine (`lean/`, `151` axiom-checked theorems)
 
 | module | verified scope |
 | :--- | :--- |
@@ -44,6 +44,7 @@ python3 tools/colony-strip-gate lowercase /path/to/your-repo
 | `lean/merlin_h3_stack.lean` | `n5` involutory xor rollback, `hwm1-sl2` unit determinant, and `n3a` bounds |
 | `lean/merlin_jolt.lean` | 40 pure-softspace cavity, prefix-xor jump, blackboard l1d budget, reed-solomon mds, and reversible lifting theorems |
 | `lean/kinetic_school.lean` | nested kinetic data structures with local collision certificates, reversible school-of-fish alignment and momentum conservation, dynamic pod bank separation, generative-law plus sparse `n2` shannon surprise reconstruction, and unified confinement for `pulsar` (hosting existing open-weight models and our native innerface inside one sovereign kinetic pod) |
+| `lean/recursive_prime_rewind.lean` | recursive prime-integer stepping past `-0.08 x 3`, nested arbitrary-depth branching over disjoint `pbit` banks in one constant slab, and exact two-sided rewind back to genesis |
 | `lean/check_all.lean` | master ledger importing all eleven modules under one `-DwarningAsError=true` kernel check |
 
 ## mechanical gates (`tools/` and `locks/`)
