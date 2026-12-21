@@ -28,7 +28,7 @@ python3 tools/colony-strip-gate cavity /path/to/your-repo
 python3 tools/colony-strip-gate lowercase /path/to/your-repo
 ```
 
-## lean 4.35.0 specification spine (`lean/`, `160` axiom-checked theorems)
+## lean 4.35.0 specification spine (`lean/`, `173` axiom-checked theorems)
 
 | module | verified scope |
 | :--- | :--- |
@@ -46,6 +46,7 @@ python3 tools/colony-strip-gate lowercase /path/to/your-repo
 | `lean/kinetic_school.lean` | nested kinetic data structures with local collision certificates, reversible school-of-fish alignment and momentum conservation, dynamic pod bank separation, generative-law plus sparse `n2` shannon surprise reconstruction, and unified confinement for `pulsar` (hosting existing open-weight models and our native innerface inside one sovereign kinetic pod) |
 | `lean/recursive_prime_rewind.lean` | recursive prime-integer stepping past `-0.08 x 3`, nested arbitrary-depth branching over disjoint `pbit` banks in one constant slab, and exact two-sided rewind back to genesis |
 | `lean/untraining.lean` | reversible `n2` delta peeling, trigonometric phase-carrier preservation, exact residual reattachment, and confined multi-step un-training titration schedules |
+| `lean/acoustic_language.lean` | native four-band `z_m` formant-cavity language, consonant boundary peeling, `grp1` acoustic wave plates, and reversible zero-token harmonic dialogue |
 | `lean/check_all.lean` | master ledger importing all eleven modules under one `-DwarningAsError=true` kernel check |
 
 ## mechanical gates (`tools/` and `locks/`)

@@ -18,7 +18,8 @@
       "intent_header.lean",
       "pulsar_spec.lean",
       "recursive_prime_rewind.lean",
-      "untraining.lean"
+      "untraining.lean",
+      "acoustic_language.lean"
     ],
     "required_theorems": [
       "valid_cert_zero_work",
@@ -39,7 +40,14 @@
       "untraining_mass_conservation",
       "full_peel_pure_trig_extrapolation",
       "peel_schedule_exact_rewind",
-      "untraining_preserves_cavity_confinement"
+      "untraining_preserves_cavity_confinement",
+      "formant_phase_in_zm",
+      "discrete_tokenizer_collapses_phases",
+      "consonant_boundary_peel_reattach_exact",
+      "acoustic_grp1_plate_sealed",
+      "harmonic_turn_conserves_dialogue_phase",
+      "harmonic_dialogue_rewind_exact",
+      "harmonic_dialogue_preserves_confinement"
     ],
     "allowed_axioms": [
       "propext",

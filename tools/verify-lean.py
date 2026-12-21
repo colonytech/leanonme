@@ -20,6 +20,7 @@ ORDER = [
     "kinetic_school",
     "recursive_prime_rewind",
     "untraining",
+    "acoustic_language",
     "intent_header",
     "mining_spec",
     "merlin_roofline",
