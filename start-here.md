@@ -9,7 +9,7 @@ elan toolchain install leanprover/lean4:v4.35.0
 make verify
 ```
 
-every theorem fixes the full unbounded input domain (`nat` and `int`), observational faithfulness, exact involution, cavity confinement, and strip-ablation soundness before a single line of `c11`, `metal`, `cuda`, `wasm32-simd128`, or host code is written.
+start with the laws for your model. use `nat` and `int` for unbounded inputs and prove the exact width of each native representation. check observational faithfulness, reversal, cavity confinement and strip-ablation soundness before lowering the model. the [module ledger](readme.md#lean-4350-specification-spine) lists the axiom dependencies for each proof that uses native evaluation.
 
 ## step 1 — adopt the lock in your repository
 

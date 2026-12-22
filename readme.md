@@ -8,7 +8,7 @@
 
 **open lean-first mathematical specification spine and deterministic build gate for native `softspace` and `softerspace` software.**
 
-use `leanonme` to build reversible particle-cavity applications, optical observers, reactive shells, binary transports, and inference engines without fallback creep, artificial ceilings, or proxy shortcuts. every program starts as a checked `lean 4.35.0` specification (`sorry = 0`, standard axioms only, `-DwarningAsError=true`) bound directly to one unified reversible cavity before any `c11`, `metal`, `cuda`, `wasm32-simd128`, or host courier code is written.
+use `leanonme` to build reversible particle-cavity applications, optical observers, reactive shells, binary transports and inference engines. every program starts as a checked `lean 4.35.0` specification (`sorry = 0`, `-DwarningAsError=true`) bound directly to one unified reversible cavity before any `c11`, `metal`, `cuda`, `wasm32-simd128`, or host courier code is written.
 
 the leaning equilibrium mark is documented in [`docs/primitive.md`](docs/primitive.md).
 
@@ -28,7 +28,14 @@ python3 tools/colony-strip-gate cavity /path/to/your-repo
 python3 tools/colony-strip-gate lowercase /path/to/your-repo
 ```
 
-## lean 4.35.0 specification spine (`lean/`, `178` axiom-checked theorems)
+## lean 4.35.0 specification spine
+
+`make verify` builds 17 specification modules and the `check_all` ledger. together they emit 192 `#print axioms` reports. the verifier counts 184 single-line reports. those proofs use at most the three standard axioms.
+
+the other eight reports span multiple lines. each includes a native `bv_decide` axiom named `<theorem>._native.bv_decide.ax_1_5`. read them with `lean lean/merlin_h3_native.lean` and `lean lean/merlin_jolt.lean`.
+
+- `merlin_h3_native` uses native evaluation for `h3_ycocgr_mod256_roundtrip` and `h3_rotl32_invertible_13`.
+- `merlin_jolt` uses it for `aufhebung_xor_involutory`, `prefix_xor_o1_jump`, `imp2_pair_xor_inv`, `t3_u64_egraph_double_xor_cancel`, `tool7_verify_gen_nonzero_flip` and `track2_vbad_unfold_exact`.
 
 | module | verified scope |
 | :--- | :--- |
@@ -49,7 +56,7 @@ python3 tools/colony-strip-gate lowercase /path/to/your-repo
 | `lean/acoustic_language.lean` | native four-band `z_m` formant-cavity language, consonant boundary peeling, `grp1` acoustic wave plates, and reversible zero-token harmonic dialogue |
 | `lean/manifold_4d_swirl.lean` | reversible 6-plane 4d cyonic cymatic swirl coupling galactic clusters, deepseek warm-fold layers, acoustic formants, and kimi-nvidia audio tandem inside `237,600` b `pbit` |
 | `lean/cyonic_4d_swirl.lean` | 4d manifold warm-folding and galactic cluster cymatic swirl over `(x_layer, y_galaxy, z_formant, w_phase)` with exact 4d momentum conservation and two-sided rewind |
-| `lean/check_all.lean` | master ledger importing all eleven modules under one `-DwarningAsError=true` kernel check |
+| `lean/check_all.lean` | master ledger importing all 17 specification modules under one `-DwarningAsError=true` kernel check |
 
 ## mechanical gates (`tools/` and `locks/`)
 
@@ -61,7 +68,7 @@ python3 tools/colony-strip-gate lowercase /path/to/your-repo
 - **s5 strip-softspace ablation (`tools/colony-strip-gate ablate`):** requires the mounted native core to exit `0` and the stripped build to fail closed.
 - **s6 lowercase surface lock (`tools/colony-strip-gate lowercase`):** enforces lowercase filenames, markdown prose, headings, descriptions, and captions.
 - **s7 reversible particle-cavity confinement (`tools/colony-strip-gate cavity`):** requires models to bind directly to `leanonme.cavity_core` (`unified_cavity` and `cavity_transition`) and rejects generic `list` continuations, `.tail` undo, irreversible overwrite stores, and toy c stubs.
-- **s8 affirmative language lock (`tools/colony-strip-gate language`):** rejects self-sabotaging disclaimers, claim retractions, `limits of revision` / `honest limits` hedging blocks, artificial `4k` ceilings, and stale repo urls across every public surface.
+- **s8 affirmative language lock (`tools/colony-strip-gate language`):** checks public prose for unsupported qualifications, artificial resolution ceilings and stale repository urls. state the result, the conditions of the run and the link to the evidence.
 - **sha-256 anti-drift intent header (`tools/colony-intent-header`, `tools/colony-boundary-hook`):** pins immutable `original_intent_sha256`, chained `continuity_sha256`, discovered refinement digest, and live `architecture-lock.json` / `cavity_core.lean` digests in every turn (`H // O:<sha12> // C:<sha12> // R:<sha12> // L:<sha12>`), and validates closed-lexicon single-line `t-line` work orders fail-closed.
 - **git server hook (`tools/git-pre-receive`):** install in any bare git repository `hooks/pre-receive.d/` to reject pushes violating `architecture-lock.json`.
 
