@@ -8,7 +8,9 @@
 
 **open lean-first mathematical specification spine and deterministic build gate for native `softspace` and `softerspace` software.**
 
-use `leanonme` to build reversible particle-cavity applications, optical observers, reactive shells, binary transports and inference engines. every program starts as a checked `lean 4.35.0` specification (`sorry = 0`, `-DwarningAsError=true`) bound directly to one unified reversible cavity before any `c11`, `metal`, `cuda`, `wasm32-simd128`, or host courier code is written.
+check a reversible particle-cavity model in lean, then run the build gates against its native implementation. the checks cover the model, the call path into the cavity and the result when the native core is stripped.
+
+bind the `lean 4.35.0` specification directly to one unified reversible cavity before writing `c11`, `metal`, `cuda`, `wasm32-simd128`, or host courier code. the kernel check requires `sorry = 0` and `-DwarningAsError=true`.
 
 the leaning equilibrium mark is documented in [`docs/primitive.md`](docs/primitive.md).
 
@@ -28,9 +30,11 @@ python3 tools/colony-strip-gate cavity /path/to/your-repo
 python3 tools/colony-strip-gate lowercase /path/to/your-repo
 ```
 
+read `lean_models_checked` and `native_c_checked` in the cavity report. a count of zero records zero files inspected in that category.
+
 ## lean 4.35.0 specification spine
 
-`make verify` builds 17 specification modules and the `check_all` ledger. together they emit 192 `#print axioms` reports. the verifier counts 184 single-line reports. those proofs use at most the three standard axioms.
+the lean build checks 17 specification modules and the `check_all` ledger. the compiler emits 192 `#print axioms` reports. `tools/verify-lean.py` counts the 184 reports its single-line parser recognizes, and each of those uses at most the three standard axioms.
 
 the other eight reports span multiple lines. each includes a native `bv_decide` axiom named `<theorem>._native.bv_decide.ax_1_5`. read them with `lean lean/merlin_h3_native.lean` and `lean lean/merlin_jolt.lean`.
 
